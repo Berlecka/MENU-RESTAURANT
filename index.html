@@ -3,18 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAPHARI — Carte Bistrot & Gestion QR</title>
+  <title>SAPHARI — Espace Gérant & Gestion QR</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Google Fonts : Oswald (Affiche condensée), Playfair Display (Éditorial), Caveat (Accent manuscrit), Plus Jakarta Sans (Lisibilité) -->
+  <!-- Google Fonts : Oswald, Playfair Display, Caveat, Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- QRCode.js pour générer un véritable QR Code téléchargeable -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- SDK Supabase JS UMD pour la liaison base de données et bucket menu-photos -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <script>
     tailwind.config = {
@@ -56,7 +59,7 @@
       color: #1E1F21;
     }
 
-    /* Texture ardoise sombre subtile inspirée de la maquette */
+    /* Texture ardoise sombre subtile */
     .bg-slate-texture {
       background-color: #1E1F21;
       background-image:
@@ -73,7 +76,6 @@
       background-size: 18px 18px;
     }
 
-    /* Masquer les barres de défilement horizontales */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -82,7 +84,6 @@
       scrollbar-width: none;
     }
 
-    /* Animation d'entrée du logo tampon : Zoom doux + surbrillance ambrée */
     @keyframes stampZoomEntrance {
       0% {
         opacity: 0;
@@ -149,7 +150,6 @@
       animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
     }
 
-    /* Double anneau circulaire signature de la maquette Saphari */
     .dish-ring-light {
       padding: 4px;
       border-radius: 9999px;
@@ -164,7 +164,6 @@
       box-shadow: inset 0 0 0 2px #1E1F21, 0 8px 20px -6px rgba(0, 0, 0, 0.55);
     }
 
-    /* Filets décoratifs encadrant les titres d'affiche */
     .editorial-lines {
       display: flex;
       align-items: center;
@@ -186,17 +185,14 @@
 <body class="bg-chalk-texture text-slateboard antialiased selection:bg-terracotta selection:text-white">
 
   <!-- ===================================================================== -->
-  <!-- 1. ÉCRAN D'ACCUEIL ANIMÉ (SCAN QR CODE) — TAMPON BISTROT SAPHARI      -->
+  <!-- 1. ÉCRAN D'ACCUEIL ANIMÉ — TAMPON BISTROT SAPHARI                     -->
   <!-- ===================================================================== -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-slate-texture text-white flex flex-col items-center justify-center p-5 transition-opacity duration-700">
     <div class="w-full max-w-md border border-amber/35 rounded-2xl p-8 sm:p-10 flex flex-col items-center text-center relative overflow-hidden bg-charcoal/90 shadow-2xl">
-      
-      <!-- Filets d'angle style affiche -->
       <div class="editorial-lines w-full text-amber text-xs font-display tracking-[0.3em] uppercase mb-2 animate-welcome-text">
         Recettes Originales
       </div>
 
-      <!-- Logo Tampon Circulaire avec zoom doux + surbrillance -->
       <div id="splash-logo-wrapper" class="relative w-32 h-32 rounded-full border-2 border-amber bg-slateboard flex flex-col items-center justify-center my-4 overflow-hidden animate-stamp-zoom shimmer-overlay shadow-xl">
         <div class="w-[114px] h-[114px] rounded-full border border-dashed border-chalk/50 flex flex-col items-center justify-center px-2">
           <span class="text-[9px] uppercase tracking-[0.28em] text-amber font-semibold">Restaurant</span>
@@ -208,7 +204,6 @@
         </div>
       </div>
 
-      <!-- Titre Affiche -->
       <h1 id="splash-restaurant-name" class="font-display text-4xl sm:text-5xl font-bold uppercase tracking-wider text-white mt-2 animate-welcome-text">
         SAPHARI BISTROT
       </h1>
@@ -217,12 +212,10 @@
         Burger • Sandwich • Grill • Boissons
       </p>
 
-      <!-- Message de bienvenue -->
       <p id="splash-welcome-msg" class="text-sm text-neutral-300 leading-relaxed max-w-xs mt-4 mb-7 animate-welcome-text">
         Bienvenue à notre table ! Découvrez nos créations maison préparées à la minute avec des produits frais.
       </p>
 
-      <!-- Bouton d'accès direct au menu -->
       <button onclick="enterMenu()" class="animate-welcome-cta group inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-terracotta text-white font-display uppercase tracking-widest text-sm hover:bg-terracotta-light transition-all duration-300 shadow-lg shadow-terracotta/30 cursor-pointer">
         <span>Ouvrir la carte</span>
         <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -238,11 +231,10 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 2. EN-TÊTE ÉDITORIAL (STYLE AFFICHE MENU SAPHARI)                     -->
+  <!-- 2. EN-TÊTE ÉDITORIAL                                                  -->
   <!-- ===================================================================== -->
   <header class="bg-slate-texture text-white border-b-2 border-amber/50">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-6">
-      <!-- Barre utilitaire supérieure : Tampon + Bascule Client / Gérant -->
       <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
         <button onclick="replaySplash()" title="Revoir l'animation de bienvenue" class="flex items-center gap-3 text-left group cursor-pointer">
           <div class="w-11 h-11 rounded-full border-2 border-amber bg-charcoal flex items-center justify-center shrink-0 group-hover:scale-105 transition">
@@ -258,10 +250,10 @@
           </div>
         </button>
 
-        <!-- Bascule Vue Client / Espace Gérant -->
+        <!-- Bascule Aperçu Carte / Espace Gérant -->
         <div class="inline-flex rounded-full bg-charcoal p-1 border border-white/15">
           <button id="btn-mode-client" onclick="switchMode('client')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-terracotta text-white shadow-xs">
-            Menu Client
+            Carte & Commande
           </button>
           <button id="btn-mode-admin" onclick="requestAdminAccess()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer text-neutral-300 hover:text-white">
             Espace Gérant
@@ -269,7 +261,6 @@
         </div>
       </div>
 
-      <!-- Grand Titre Affiche "MENU" façon planche Saphari -->
       <div id="hero-menu-banner" class="pt-6 pb-1 text-center">
         <div class="editorial-lines text-amber text-xs font-display uppercase tracking-[0.35em] mb-1">
           Carte & Suggestions
@@ -278,26 +269,22 @@
           MENU
         </h2>
         <div id="hero-categories-pipe" class="mt-3 pt-2.5 border-t border-b border-white/20 inline-block px-4 text-[11px] sm:text-xs font-display uppercase tracking-[0.22em] text-amber">
-          <!-- Injecté dynamiquement : BURGER | SANDWICH | BOISSONS | DESSERTS -->
         </div>
       </div>
     </div>
   </header>
 
   <!-- ===================================================================== -->
-  <!-- 3. VUE CLIENT : BARRE CATÉGORIES STICKY + AFFICHAGE ALTERNÉ BISTROT   -->
+  <!-- 3. VUE CARTE & COMMANDE (GÉRANT)                                      -->
   <!-- ===================================================================== -->
   <main id="client-view" class="pb-32">
-    <!-- Barre de catégories permanente (sticky en haut) -->
     <nav aria-label="Catégories du menu" class="sticky top-0 z-30 bg-paper/95 backdrop-blur-md border-b border-slateboard/15 shadow-xs">
       <div class="max-w-5xl mx-auto px-4 sm:px-6">
         <div id="category-nav-bar" class="flex items-center gap-2 py-3 overflow-x-auto no-scrollbar">
-          <!-- Injecté dynamiquement par JS -->
         </div>
       </div>
     </nav>
 
-    <!-- Barre d'outils discrète : Indication du filtre + Recherche -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-terracotta"></span>
@@ -320,12 +307,9 @@
       </div>
     </div>
 
-    <!-- Conteneur principal du Menu (Sections alternées Clair / Ardoise Sombre + Encadrés Boissons) -->
     <section id="menu-sections-container" class="max-w-5xl mx-auto px-4 sm:px-6 space-y-10 mt-4">
-      <!-- Injecté dynamiquement par JS -->
     </section>
 
-    <!-- Pied de page éditorial façon maquette Saphari -->
     <footer class="max-w-5xl mx-auto px-4 sm:px-6 mt-14">
       <div class="bg-slate-texture text-white rounded-2xl p-6 sm:p-8 border border-amber/30 flex flex-col sm:flex-row items-center justify-between gap-6">
         <div class="text-center sm:text-left space-y-1">
@@ -340,7 +324,6 @@
           </p>
         </div>
 
-        <!-- Tampon circulaire "Recettes Originales" -->
         <div class="w-24 h-24 rounded-full border-2 border-amber flex flex-col items-center justify-center text-center p-2 shrink-0 bg-charcoal">
           <span class="text-[8px] uppercase tracking-[0.22em] text-amber">Qualité</span>
           <span class="font-display text-sm font-bold uppercase tracking-wider text-white leading-tight">100% Maison</span>
@@ -352,7 +335,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 4. BARRE FLOTTANTE PERMANENTE DE COMMANDE CLIENT (EN BAS)             -->
+  <!-- 4. BARRE FLOTTANTE PERMANENTE DE COMMANDE                              -->
   <!-- ===================================================================== -->
   <div id="floating-order-bar" class="fixed bottom-4 inset-x-0 z-30 px-4 transition-all duration-300 translate-y-28 opacity-0 pointer-events-none">
     <div class="max-w-2xl mx-auto bg-slateboard text-white border-2 border-amber rounded-2xl px-4 py-3.5 shadow-2xl flex items-center justify-between gap-4">
@@ -378,11 +361,10 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 5. TIROIR RÉCAPITULATIF DE LA COMMANDE CLIENT                         -->
+  <!-- 5. TIROIR RÉCAPITULATIF DE LA COMMANDE                                -->
   <!-- ===================================================================== -->
   <div id="order-drawer-backdrop" class="fixed inset-0 z-40 bg-slateboard/75 backdrop-blur-xs hidden transition-opacity" onclick="closeOrderDrawer()"></div>
   <aside id="order-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-paper text-slateboard shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
-    <!-- En-tête tiroir -->
     <div class="px-6 py-5 bg-slate-texture text-white border-b-2 border-amber flex items-center justify-between">
       <div>
         <p class="text-[10px] uppercase tracking-[0.25em] text-amber font-semibold">Récapitulatif à table</p>
@@ -393,17 +375,15 @@
       </button>
     </div>
 
-    <!-- Liste des articles choisis -->
     <div id="order-drawer-items" class="flex-1 overflow-y-auto p-6 space-y-3 bg-chalk-texture">
-      <!-- Injecté dynamiquement -->
     </div>
 
-    <!-- Pied de tiroir -->
     <div class="p-6 bg-white border-t border-slateboard/15 space-y-4">
       <div class="grid grid-cols-3 gap-3">
         <div class="col-span-1">
-          <label class="block text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-1">N° Table</label>
-          <input id="order-table-number" type="text" placeholder="Ex: T04" class="w-full px-3 py-2 text-sm bg-chalk border border-slateboard/20 rounded-xl focus:outline-none focus:border-terracotta" />
+          <label class="block text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-1">Table *</label>
+          <select id="order-table-select" class="w-full px-2.5 py-2 text-xs font-semibold bg-chalk border border-slateboard/20 rounded-xl focus:outline-none focus:border-terracotta">
+          </select>
         </div>
         <div class="col-span-2">
           <label class="block text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-1">Précision cuisine</label>
@@ -421,23 +401,28 @@
           Vider la liste
         </button>
         <button onclick="confirmOrderForServer()" class="px-4 py-3 rounded-xl bg-terracotta text-white text-xs font-display uppercase tracking-widest hover:bg-terracotta-dark transition cursor-pointer shadow-md">
-          Présenter au serveur
+          Envoyer la commande
         </button>
       </div>
     </div>
   </aside>
 
   <!-- ===================================================================== -->
-  <!-- 6. ESPACE GÉRANT (CATÉGORIES, SOUS-CATÉGORIES, PLATS & QR CODE)       -->
+  <!-- 6. ESPACE GÉRANT (PLATS, CATÉGORIES, TABLES/SERVEURS & QR CODE)       -->
   <!-- ===================================================================== -->
   <section id="admin-view" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
     <!-- Bandeau titre Gérant -->
     <div class="bg-slate-texture text-white rounded-2xl p-6 sm:p-8 border border-amber/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <span class="text-[11px] uppercase tracking-[0.28em] text-amber font-semibold">Administration Bistrot</span>
-        <h2 class="font-display text-3xl uppercase tracking-wider mt-1">Gestion de la Carte & QR Code</h2>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-[11px] uppercase tracking-[0.28em] text-amber font-semibold">Administration Bistrot</span>
+          <span id="db-connection-badge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-charcoal border border-amber/40 text-amber font-semibold">
+            Mode Local (en attente Supabase)
+          </span>
+        </div>
+        <h2 class="font-display text-3xl uppercase tracking-wider mt-1">Gestion de la Carte, Tables & Serveurs</h2>
         <p class="text-xs sm:text-sm text-neutral-300 mt-1">
-          Configurez vos catégories, sous-catégories, photos circulaires et encadrés de boissons.
+          Configurez vos plats avec photos, catégories, tables existantes, serveurs et QR Code.
         </p>
       </div>
       <button onclick="resetDemoData()" class="self-start sm:self-center px-4 py-2 rounded-xl border border-white/20 text-xs text-neutral-300 hover:text-amber hover:border-amber transition cursor-pointer">
@@ -453,8 +438,11 @@
       <button onclick="switchAdminTab('categories')" id="tab-admin-categories" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white text-slateboard border border-slateboard/20 cursor-pointer">
         2. Catégories & Sous-catégories
       </button>
+      <button onclick="switchAdminTab('tables-servers')" id="tab-admin-tables-servers" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white text-slateboard border border-slateboard/20 cursor-pointer">
+        3. Tables & Serveurs
+      </button>
       <button onclick="switchAdminTab('qrcode')" id="tab-admin-qrcode" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white text-slateboard border border-slateboard/20 cursor-pointer">
-        3. QR Code & Infos Restaurant
+        4. QR Code, Infos & Base
       </button>
     </div>
 
@@ -465,6 +453,7 @@
         <h3 id="item-form-title" class="font-display text-2xl uppercase tracking-wide mb-4">Ajouter un article</h3>
         <form id="item-form" onsubmit="saveMenuItem(event)" class="space-y-4">
           <input type="hidden" id="edit-item-id" value="" />
+          <input type="hidden" id="item-existing-image-url" value="" />
 
           <div>
             <label class="block text-xs font-bold text-neutral-700 mb-1">Nom de l'article *</label>
@@ -499,9 +488,32 @@
             </div>
           </div>
 
+          <!-- Upload photo physique depuis bureau ou téléphone -->
           <div>
-            <label class="block text-xs font-bold text-neutral-700 mb-1">URL Photo (optionnel)</label>
-            <input id="item-image" type="url" placeholder="https://images.unsplash.com/..." class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            <label class="block text-xs font-bold text-neutral-700 mb-1">Photo du plat (depuis appareil)</label>
+            <div class="flex items-center gap-3 p-3 rounded-xl border border-dashed border-slateboard/30 bg-chalk/60">
+              <img
+                id="item-photo-preview"
+                src=""
+                alt="Aperçu"
+                class="w-14 h-14 rounded-full object-cover border border-slateboard/20 bg-charcoal shrink-0 hidden"
+              />
+              <div class="flex-1 min-w-0">
+                <input
+                  id="item-photo-file"
+                  type="file"
+                  accept="image/*"
+                  onchange="handlePhotoFileChange(event)"
+                  class="block w-full text-xs text-neutral-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slateboard file:text-amber hover:file:bg-charcoal cursor-pointer"
+                />
+                <p id="item-photo-status" class="text-[11px] text-neutral-500 mt-1 truncate">
+                  Format JPG, PNG ou WEBP • Stocké en base
+                </p>
+              </div>
+              <button type="button" id="btn-clear-photo" onclick="clearSelectedPhoto()" class="hidden text-xs text-red-600 font-semibold hover:underline shrink-0 cursor-pointer">
+                Retirer
+              </button>
+            </div>
           </div>
 
           <div>
@@ -515,7 +527,7 @@
           </label>
 
           <div class="flex items-center gap-2 pt-2">
-            <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer">
+            <button type="submit" id="btn-save-item" class="flex-1 py-2.5 px-4 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer">
               Enregistrer l'article
             </button>
             <button type="button" id="btn-cancel-edit-item" onclick="resetItemForm()" class="hidden py-2.5 px-3 rounded-xl border border-neutral-300 text-xs text-neutral-700 hover:bg-neutral-50 cursor-pointer">
@@ -525,21 +537,42 @@
         </form>
       </div>
 
-      <!-- Liste des plats existants -->
-      <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs">
-        <div class="flex items-center justify-between mb-4">
+      <!-- Liste des plats existants avec filtres déroulants rapides -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
           <h3 class="font-display text-2xl uppercase tracking-wide">Articles au menu</h3>
           <span id="admin-items-count" class="text-xs px-3 py-1 rounded-full bg-terracotta-soft text-terracotta-dark font-bold">0 articles</span>
         </div>
-        <div id="admin-items-list" class="space-y-3 max-h-[600px] overflow-y-auto pr-1">
-          <!-- Injecté dynamiquement -->
+
+        <!-- Barres de sélection / filtrage rapide par Catégorie, Sous-catégorie & Article -->
+        <div class="p-3.5 rounded-xl bg-chalk border border-slateboard/15 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">Filtrer par catégorie</label>
+            <select id="admin-filter-category" onchange="onAdminFilterCategoryChange()" class="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl bg-white focus:outline-none focus:border-terracotta">
+              <option value="ALL">Toutes les catégories</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">Sous-catégorie</label>
+            <select id="admin-filter-subcategory" onchange="onAdminFilterSubcategoryChange()" class="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl bg-white focus:outline-none focus:border-terracotta">
+              <option value="ALL">Toutes</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">Modifier directement</label>
+            <select id="admin-quick-edit-select" onchange="quickSelectArticleToEdit(this.value)" class="w-full px-3 py-2 text-xs font-semibold border border-terracotta/50 rounded-xl bg-white text-terracotta-dark focus:outline-none focus:border-terracotta">
+              <option value="">-- Choisir un article --</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="admin-items-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
         </div>
       </div>
     </div>
 
     <!-- ONGLET 2 : CATÉGORIES & SOUS-CATÉGORIES -->
     <div id="admin-panel-categories" class="hidden grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- Gestion Catégories -->
       <div class="bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-5">
         <div>
           <h3 class="font-display text-2xl uppercase tracking-wide">Catégories principales</h3>
@@ -560,11 +593,9 @@
         </form>
 
         <div id="admin-categories-list" class="space-y-2.5">
-          <!-- Injecté dynamiquement -->
         </div>
       </div>
 
-      <!-- Gestion Sous-catégories -->
       <div class="bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-5">
         <div>
           <h3 class="font-display text-2xl uppercase tracking-wide">Sous-catégories</h3>
@@ -583,16 +614,74 @@
         </form>
 
         <div id="admin-subcategories-list" class="space-y-2 max-h-80 overflow-y-auto">
-          <!-- Injecté dynamiquement -->
         </div>
       </div>
     </div>
 
-    <!-- ONGLET 3 : GÉNÉRATEUR DE QR CODE & PARAMÈTRES -->
+    <!-- ONGLET 3 : TABLES EXISTANTES, SERVEURS & ASSIGNATION DES TABLES -->
+    <div id="admin-panel-tables-servers" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-5 h-fit">
+        <div>
+          <h3 class="font-display text-2xl uppercase tracking-wide">1. Tables du restaurant</h3>
+          <p class="text-xs text-neutral-500 mt-0.5">Créez les numéros de table disponibles dans le sélecteur client.</p>
+        </div>
+
+        <form onsubmit="addRestaurantTable(event)" class="flex gap-2">
+          <input id="new-table-label" type="text" required placeholder="Ex: Table 01, Terrasse 02..." class="flex-1 px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs hover:bg-charcoal transition cursor-pointer">
+            Ajouter
+          </button>
+        </form>
+
+        <div id="admin-tables-list" class="space-y-2 max-h-96 overflow-y-auto">
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-5">
+        <div>
+          <h3 class="font-display text-2xl uppercase tracking-wide">2. Serveurs & Assignation des tables</h3>
+          <p class="text-xs text-neutral-500 mt-0.5">Créez chaque serveur avec son code d'accès et cochez les tables qui lui sont attribuées.</p>
+        </div>
+
+        <form id="server-form" onsubmit="saveServer(event)" class="p-4 rounded-xl bg-chalk border border-slateboard/15 space-y-3">
+          <input type="hidden" id="edit-server-id" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">Nom du serveur *</label>
+              <input id="server-name" type="text" required placeholder="Ex: Kouassi Jean" class="w-full px-3.5 py-2 text-sm bg-white border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">Code d'accès serveur *</label>
+              <input id="server-access-code" type="text" required placeholder="Ex: SRV01 ou 2025" class="w-full px-3.5 py-2 text-sm bg-white border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <label class="flex items-center gap-2 text-xs font-semibold text-neutral-700 cursor-pointer">
+              <input id="server-active" type="checkbox" checked class="w-4 h-4 accent-terracotta rounded" />
+              <span>Compte serveur actif</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-cancel-edit-server" onclick="resetServerForm()" class="hidden px-3 py-2 rounded-xl border border-neutral-300 bg-white text-xs text-neutral-700 cursor-pointer">
+                Annuler
+              </button>
+              <button type="submit" id="btn-save-server" class="px-4 py-2 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer">
+                Enregistrer le serveur
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div id="admin-servers-list" class="space-y-4 max-h-[520px] overflow-y-auto pr-1">
+        </div>
+      </div>
+    </div>
+
+    <!-- ONGLET 4 : GÉNÉRATEUR DE QR CODE, PARAMÈTRES & CONNEXION BASE -->
     <div id="admin-panel-qrcode" class="hidden grid-cols-1 md:grid-cols-12 gap-6">
       <div class="md:col-span-6 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-4 h-fit">
-        <h3 class="font-display text-2xl uppercase tracking-wide">Identité & Horaires</h3>
-        <p class="text-xs text-neutral-500">Personnalisez l'écran d'accueil QR et le pied de page du menu.</p>
+        <h3 class="font-display text-2xl uppercase tracking-wide">Identité & Connexion Base</h3>
+        <p class="text-xs text-neutral-500">Personnalisez l'accueil QR et reliez la base de données partagée.</p>
 
         <div>
           <label class="block text-xs font-bold text-neutral-700 mb-1">Nom du restaurant</label>
@@ -616,16 +705,27 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-neutral-700 mb-1">URL encodée dans le QR Code</label>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">URL encodée dans le QR Code (vers index.html)</label>
           <input id="setting-qr-url" type="url" oninput="generateQRCode()" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
         </div>
 
+        <div class="pt-3 border-t border-slateboard/15 space-y-3">
+          <p class="text-xs font-bold uppercase tracking-wider text-terracotta">Connecteur Base de Données (Supabase)</p>
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">URL du projet Supabase</label>
+            <input id="setting-supabase-url" type="url" placeholder="https://xxxxx.supabase.co" class="w-full px-3.5 py-2 text-xs border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">Clé publique (Anon Key)</label>
+            <input id="setting-supabase-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3.5 py-2 text-xs border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
         <button onclick="saveRestaurantSettings()" class="w-full py-3 px-4 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer">
-          Enregistrer les paramètres
+          Enregistrer & Synchroniser
         </button>
       </div>
 
-      <!-- Carte QR Code prêt à imprimer -->
       <div class="md:col-span-6 bg-slate-texture text-white rounded-2xl p-8 border-2 border-amber/50 flex flex-col items-center text-center shadow-xl">
         <span class="text-[10px] uppercase tracking-[0.3em] text-amber mb-2 font-semibold">Chevalet de Table</span>
         <h4 id="qr-preview-title" class="font-display text-3xl uppercase tracking-wider mb-1">SAPHARI</h4>
@@ -669,20 +769,21 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 8. LOGIQUE JAVASCRIPT COMPLÈTE                                        -->
+  <!-- 8. LOGIQUE JAVASCRIPT COMPLÈTE & CONNECTEUR BASE DE DONNÉES           -->
   <!-- ===================================================================== -->
   <script>
-    const STORAGE_KEY_DATA = 'saphari_bistrot_menu_v3';
-    const STORAGE_KEY_ORDER = 'saphari_bistrot_order_v3';
+    const STORAGE_KEY_DATA = 'saphari_bistrot_menu_v4';
+    const STORAGE_KEY_ORDER = 'saphari_bistrot_order_v4';
+    const STORAGE_KEY_DB_CFG = 'saphari_supabase_config_v1';
+    const PHOTO_BUCKET_NAME = 'menu-photos';
 
-    // Jeu de données complet et riche dans le style Bistrot Éditorial Saphari
     const DEFAULT_DATA = {
       settings: {
         restaurantName: 'SAPHARI',
         welcomeMessage: 'Bienvenue à notre table ! Découvrez nos créations matinales, burgers gourmets, tourtes maison et boissons fraîches pressées.',
         hours: 'Disponible 08h00 – 23h00 • Service Continu',
         phone: '+225 07 00 00 00 00',
-        qrUrl: window.location.href.split('#')[0]
+        qrUrl: window.location.href.replace('gerant.html', 'index.html').split('#')[0]
       },
       categories: [
         { id: 'cat-breakfast', name: 'Petit-Déjeuner & Brunch', boxed: false },
@@ -692,26 +793,18 @@
         { id: 'cat-desserts', name: 'Desserts & Douceurs', boxed: false }
       ],
       subcategories: [
-        // Petit-Déjeuner & Brunch
         { id: 'sub-oeufs', categoryId: 'cat-breakfast', name: 'Œufs & Tartines' },
         { id: 'sub-matinales', categoryId: 'cat-breakfast', name: 'Douceurs Matinales' },
-        // Burgers & Sandwichs
         { id: 'sub-burgers-sig', categoryId: 'cat-burgers', name: 'Burgers Signatures' },
         { id: 'sub-sandwichs', categoryId: 'cat-burgers', name: 'Sandwichs Gourmets' },
-        // Plats & Tartes Salées
         { id: 'sub-tourtes', categoryId: 'cat-plats', name: 'Tourtes & Quiches' },
         { id: 'sub-assiettes', categoryId: 'cat-plats', name: 'Assiettes Signatures' },
-        // Boissons & Cafés
         { id: 'sub-jus', categoryId: 'cat-boissons', name: 'Jus & Rafraîchissements' },
         { id: 'sub-cafes', categoryId: 'cat-boissons', name: 'Cafés & Infusions' },
-        // Desserts & Douceurs
         { id: 'sub-patisseries', categoryId: 'cat-desserts', name: 'Pâtisseries Maison' },
         { id: 'sub-glaces', categoryId: 'cat-desserts', name: 'Coupes Glacées' }
       ],
       items: [
-        // =================================================================
-        // 1. PETIT-DÉJEUNER & BRUNCH
-        // =================================================================
         {
           id: 'item-bf-1',
           categoryId: 'cat-breakfast',
@@ -778,7 +871,6 @@
           imageUrl: '',
           available: true
         },
-        // Douceurs Matinales
         {
           id: 'item-bf-7',
           categoryId: 'cat-breakfast',
@@ -823,10 +915,6 @@
           imageUrl: '',
           available: true
         },
-
-        // =================================================================
-        // 2. BURGERS & SANDWICHS
-        // =================================================================
         {
           id: 'item-bg-1',
           categoryId: 'cat-burgers',
@@ -882,7 +970,6 @@
           imageUrl: '',
           available: true
         },
-        // Sandwichs Gourmets
         {
           id: 'item-bg-6',
           categoryId: 'cat-burgers',
@@ -927,10 +1014,6 @@
           imageUrl: '',
           available: true
         },
-
-        // =================================================================
-        // 3. PLATS & TARTES SALÉES
-        // =================================================================
         {
           id: 'item-pl-1',
           categoryId: 'cat-plats',
@@ -975,7 +1058,6 @@
           imageUrl: '',
           available: true
         },
-        // Assiettes Signatures
         {
           id: 'item-pl-5',
           categoryId: 'cat-plats',
@@ -1020,10 +1102,6 @@
           imageUrl: '',
           available: true
         },
-
-        // =================================================================
-        // 4. BOISSONS & CAFÉS (ENCADRÉ COMPACT STYLE SAPHARI)
-        // =================================================================
         {
           id: 'item-dr-1',
           categoryId: 'cat-boissons',
@@ -1123,7 +1201,6 @@
           imageUrl: '',
           available: true
         },
-        // Cafés & Infusions
         {
           id: 'item-dr-10',
           categoryId: 'cat-boissons',
@@ -1190,10 +1267,6 @@
           imageUrl: '',
           available: true
         },
-
-        // =================================================================
-        // 5. DESSERTS & DOUCEURS
-        // =================================================================
         {
           id: 'item-ds-1',
           categoryId: 'cat-desserts',
@@ -1238,7 +1311,6 @@
           imageUrl: '',
           available: true
         },
-        // Coupes Glacées
         {
           id: 'item-ds-5',
           categoryId: 'cat-desserts',
@@ -1261,38 +1333,392 @@
           imageUrl: '',
           available: true
         }
+      ],
+      tables: [
+        { id: 'tbl-1', label: 'Table 01', active: true },
+        { id: 'tbl-2', label: 'Table 02', active: true },
+        { id: 'tbl-3', label: 'Table 03', active: true },
+        { id: 'tbl-4', label: 'Terrasse 01', active: true },
+        { id: 'tbl-5', label: 'Terrasse 02', active: true },
+        { id: 'tbl-6', label: 'VIP 01', active: true }
+      ],
+      servers: [
+        { id: 'srv-1', name: 'Aya Koné', accessCode: '1001', active: true },
+        { id: 'srv-2', name: 'Marc Yao', accessCode: '1002', active: true }
+      ],
+      assignments: [
+        { serverId: 'srv-1', tableId: 'tbl-1' },
+        { serverId: 'srv-1', tableId: 'tbl-2' },
+        { serverId: 'srv-1', tableId: 'tbl-3' },
+        { serverId: 'srv-2', tableId: 'tbl-4' },
+        { serverId: 'srv-2', tableId: 'tbl-5' },
+        { serverId: 'srv-2', tableId: 'tbl-6' }
       ]
     };
 
-    // Fallback visuel SVG élégant si un plat phare n'a pas d'image ou si le lien échoue
-    const FALLBACK_DISH_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-        <rect width="240" height="240" fill="#26282B"/>
-        <circle cx="120" cy="120" r="95" fill="none" stroke="#D49A42" stroke-width="2" stroke-dasharray="6 4"/>
-        <circle cx="120" cy="120" r="68" fill="#B85D3B" opacity="0.22"/>
-        <text x="120" y="114" text-anchor="middle" fill="#D49A42" font-family="sans-serif" font-size="13" font-weight="bold" letter-spacing="3">SAPHARI</text>
-        <text x="120" y="134" text-anchor="middle" fill="#F3F2EE" font-family="sans-serif" font-size="10" letter-spacing="2">CHEF SELECTION</text>
-      </svg>
-    `);
+    const FALLBACK_DISH_IMAGE = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">' +
+        '<rect width="240" height="240" fill="#26282B"/>' +
+        '<circle cx="120" cy="120" r="95" fill="none" stroke="#D49A42" stroke-width="2" stroke-dasharray="6 4"/>' +
+        '<circle cx="120" cy="120" r="68" fill="#B85D3B" opacity="0.22"/>' +
+        '<text x="120" y="114" text-anchor="middle" fill="#D49A42" font-family="sans-serif" font-size="13" font-weight="bold" letter-spacing="3">SAPHARI</text>' +
+        '<text x="120" y="134" text-anchor="middle" fill="#F3F2EE" font-family="sans-serif" font-size="10" letter-spacing="2">CHEF SELECTION</text>' +
+      '</svg>'
+    );
 
-    let appData = loadAppData();
+    let appData = loadLocalAppData();
     let clientOrder = loadClientOrder();
     let selectedCategoryFilter = 'ALL';
     let clientSearchQuery = '';
     let splashTimeout = null;
     let isAdminUnlocked = false;
+    let pendingPhotoDataUrl = '';
+    let pendingPhotoFile = null;
 
-    window.addEventListener('DOMContentLoaded', () => {
+    // ---------------------------------------------------------------------
+    // CONNECTEUR BASE DE DONNÉES (SUPABASE + REPLI LOCALSTORAGE)
+    // ---------------------------------------------------------------------
+    const DBConnector = {
+      client: null,
+      isConnected: false,
+
+      getConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_DB_CFG);
+          return raw ? JSON.parse(raw) : { url: '', anonKey: '' };
+        } catch (e) {
+          return { url: '', anonKey: '' };
+        }
+      },
+
+      saveConfig(url, anonKey) {
+        localStorage.setItem(STORAGE_KEY_DB_CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
+      },
+
+      init() {
+        const cfg = this.getConfig();
+        const sbLib = window.supabase;
+        if (cfg.url && cfg.anonKey && sbLib && typeof sbLib.createClient === 'function') {
+          try {
+            this.client = sbLib.createClient(cfg.url, cfg.anonKey);
+            this.isConnected = true;
+          } catch (e) {
+            console.error('Erreur initialisation Supabase:', e);
+            this.client = null;
+            this.isConnected = false;
+          }
+        } else {
+          this.client = null;
+          this.isConnected = false;
+        }
+        this.updateStatusBadge();
+      },
+
+      updateStatusBadge() {
+        const badge = document.getElementById('db-connection-badge');
+        if (!badge) return;
+        if (this.isConnected) {
+          badge.textContent = 'Connecté à la Base Supabase';
+          badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-400 text-emerald-300 font-semibold';
+        } else {
+          badge.textContent = 'Mode Local (en attente Supabase)';
+          badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-charcoal border border-amber/40 text-amber font-semibold';
+        }
+      },
+
+      async loadAllFromRemote() {
+        if (!this.isConnected || !this.client) return false;
+        try {
+          const [
+            settingsRes,
+            catsRes,
+            subcatsRes,
+            itemsRes,
+            tablesRes,
+            serversRes,
+            assignRes
+          ] = await Promise.all([
+            this.client.from('restaurant_settings').select('*').eq('id', 'main').maybeSingle(),
+            this.client.from('categories').select('*').order('sort_order', { ascending: true }),
+            this.client.from('subcategories').select('*').order('sort_order', { ascending: true }),
+            this.client.from('menu_items').select('*').order('created_at', { ascending: false }),
+            this.client.from('restaurant_tables').select('*').order('label', { ascending: true }),
+            this.client.from('servers').select('*').order('name', { ascending: true }),
+            this.client.from('server_table_assignments').select('*')
+          ]);
+
+          if (catsRes.error) throw catsRes.error;
+
+          if (settingsRes.data) {
+            appData.settings = {
+              restaurantName: settingsRes.data.restaurant_name || appData.settings.restaurantName,
+              welcomeMessage: settingsRes.data.welcome_message || appData.settings.welcomeMessage,
+              hours: settingsRes.data.hours || appData.settings.hours,
+              phone: settingsRes.data.phone || appData.settings.phone,
+              qrUrl: settingsRes.data.qr_url || appData.settings.qrUrl
+            };
+          }
+
+          if (catsRes.data && catsRes.data.length > 0) {
+            appData.categories = catsRes.data.map(c => ({
+              id: c.id,
+              name: c.name,
+              boxed: !!c.boxed
+            }));
+          }
+
+          if (subcatsRes.data) {
+            appData.subcategories = subcatsRes.data.map(s => ({
+              id: s.id,
+              categoryId: s.category_id,
+              name: s.name
+            }));
+          }
+
+          if (itemsRes.data) {
+            appData.items = itemsRes.data.map(i => ({
+              id: i.id,
+              categoryId: i.category_id,
+              subcategoryId: i.subcategory_id || '',
+              name: i.name,
+              description: i.description || '',
+              price: Number(i.price) || 0,
+              displayStyle: i.display_style || 'featured',
+              imageUrl: i.image_url || '',
+              available: i.available !== false
+            }));
+          }
+
+          if (tablesRes.data) {
+            appData.tables = tablesRes.data.map(t => ({
+              id: t.id,
+              label: t.label,
+              active: t.active !== false
+            }));
+          }
+
+          if (serversRes.data) {
+            appData.servers = serversRes.data.map(s => ({
+              id: s.id,
+              name: s.name,
+              accessCode: s.access_code,
+              active: s.active !== false
+            }));
+          }
+
+          if (assignRes.data) {
+            appData.assignments = assignRes.data.map(a => ({
+              serverId: a.server_id,
+              tableId: a.table_id
+            }));
+          }
+
+          saveLocalAppData();
+          return true;
+        } catch (err) {
+          console.error('Erreur chargement Supabase:', err);
+          return false;
+        }
+      },
+
+      async uploadPhoto(file) {
+        if (!file) return '';
+        if (this.isConnected && this.client) {
+          try {
+            const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+            const filePath = `dishes/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            const { error: uploadError } = await this.client.storage
+              .from(PHOTO_BUCKET_NAME)
+              .upload(filePath, file, { upsert: true });
+
+            if (uploadError) throw uploadError;
+
+            const { data } = this.client.storage
+              .from(PHOTO_BUCKET_NAME)
+              .getPublicUrl(filePath);
+
+            if (data && data.publicUrl) {
+              return data.publicUrl;
+            }
+          } catch (err) {
+            console.error('Erreur upload bucket menu-photos, repli local:', err);
+            showToast('Upload cloud indisponible, photo sauvée localement');
+          }
+        }
+        return pendingPhotoDataUrl || '';
+      },
+
+      async syncSettings() {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('restaurant_settings').upsert({
+          id: 'main',
+          restaurant_name: appData.settings.restaurantName,
+          welcome_message: appData.settings.welcomeMessage,
+          hours: appData.settings.hours,
+          phone: appData.settings.phone,
+          qr_url: appData.settings.qrUrl,
+          updated_at: new Date().toISOString()
+        });
+      },
+
+      async upsertCategory(cat, sortOrder = 0) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('categories').upsert({
+          id: cat.id,
+          name: cat.name,
+          boxed: !!cat.boxed,
+          sort_order: sortOrder
+        });
+      },
+
+      async deleteCategory(catId) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('categories').delete().eq('id', catId);
+      },
+
+      async upsertSubcategory(sub, sortOrder = 0) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('subcategories').upsert({
+          id: sub.id,
+          category_id: sub.categoryId,
+          name: sub.name,
+          sort_order: sortOrder
+        });
+      },
+
+      async deleteSubcategory(subId) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('subcategories').delete().eq('id', subId);
+      },
+
+      async upsertMenuItem(item) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('menu_items').upsert({
+          id: item.id,
+          category_id: item.categoryId,
+          subcategory_id: item.subcategoryId || null,
+          name: item.name,
+          description: item.description || '',
+          price: Number(item.price) || 0,
+          display_style: item.displayStyle || 'featured',
+          image_url: item.imageUrl || '',
+          available: item.available !== false
+        });
+      },
+
+      async deleteMenuItem(itemId) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('menu_items').delete().eq('id', itemId);
+      },
+
+      async upsertTable(tbl) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('restaurant_tables').upsert({
+          id: tbl.id,
+          label: tbl.label,
+          active: tbl.active !== false
+        });
+      },
+
+      async deleteTable(tableId) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('restaurant_tables').delete().eq('id', tableId);
+      },
+
+      async upsertServer(srv) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('servers').upsert({
+          id: srv.id,
+          name: srv.name,
+          access_code: srv.accessCode,
+          active: srv.active !== false
+        });
+      },
+
+      async deleteServer(serverId) {
+        if (!this.isConnected || !this.client) return;
+        await this.client.from('servers').delete().eq('id', serverId);
+      },
+
+      async setAssignment(serverId, tableId, assigned) {
+        if (!this.isConnected || !this.client) return;
+        if (assigned) {
+          await this.client.from('server_table_assignments').upsert(
+            { server_id: serverId, table_id: tableId },
+            { onConflict: 'server_id,table_id' }
+          );
+        } else {
+          await this.client.from('server_table_assignments')
+            .delete()
+            .eq('server_id', serverId)
+            .eq('table_id', tableId);
+        }
+      },
+
+      async createOrder(tableId, note, entries, total) {
+        if (!this.isConnected || !this.client) return null;
+        const { data: orderData, error } = await this.client
+          .from('orders')
+          .insert({
+            table_id: tableId,
+            source: 'client',
+            status: 'envoyee',
+            note: note || '',
+            total_amount: total
+          })
+          .select()
+          .single();
+
+        if (error || !orderData) return null;
+
+        const rows = entries.map(([itemId, qty]) => {
+          const item = appData.items.find(i => i.id === itemId);
+          return {
+            order_id: orderData.id,
+            menu_item_id: item ? item.id : null,
+            item_name: item ? item.name : 'Article',
+            unit_price: item ? item.price : 0,
+            quantity: qty
+          };
+        });
+        await this.client.from('order_items').insert(rows);
+        return orderData;
+      }
+    };
+
+    function generateUuid() {
+      if (window.crypto && window.crypto.randomUUID) {
+        return window.crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      DBConnector.init();
+      if (DBConnector.isConnected) {
+        await DBConnector.loadAllFromRemote();
+      }
       applyRestaurantIdentity();
+      populateOrderTableSelect();
       renderClientView();
       updateOrderUI();
       startSplashTimer();
     });
 
-    function loadAppData() {
+    function loadLocalAppData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_DATA);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.tables) parsed.tables = DEFAULT_DATA.tables;
+          if (!parsed.servers) parsed.servers = DEFAULT_DATA.servers;
+          if (!parsed.assignments) parsed.assignments = DEFAULT_DATA.assignments;
+          return parsed;
+        }
       } catch (e) {
         console.error(e);
       }
@@ -1300,7 +1726,7 @@
       return JSON.parse(JSON.stringify(DEFAULT_DATA));
     }
 
-    function saveAppData() {
+    function saveLocalAppData() {
       try {
         localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
       } catch (e) {
@@ -1341,7 +1767,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 1. ANIMATION D'ACCUEIL (TAMPON ZOOM + SURBRILLANCE)
+    // 1. ANIMATION D'ACCUEIL
     // ---------------------------------------------------------------------
     function startSplashTimer() {
       clearTimeout(splashTimeout);
@@ -1391,7 +1817,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 2. RENDU DU MENU CLIENT STYLE SAPHARI (ALTERNANCE CLAIR / ARDOISE SOMBRE)
+    // 2. RENDU DU MENU
     // ---------------------------------------------------------------------
     function renderClientView() {
       renderCategoryNavBar();
@@ -1472,7 +1898,6 @@
         if (categoryItems.length === 0) return;
         totalVisibleItems += categoryItems.length;
 
-        // Alternance visuelle entre section papier clair et panneau ardoise sombre comme sur les planches Saphari
         const isDarkPanel = index % 2 === 1;
         const panelClasses = isDarkPanel
           ? 'bg-slate-texture text-white border border-amber/30 shadow-xl'
@@ -1480,7 +1905,6 @@
 
         html += `
           <div class="rounded-3xl p-6 sm:p-8 ${panelClasses} space-y-6">
-            <!-- En-tête éditorial de la catégorie -->
             <div class="text-center space-y-1.5 pb-4 border-b ${isDarkPanel ? 'border-white/15' : 'border-slateboard/15'}">
               <div class="editorial-lines ${isDarkPanel ? 'text-amber' : 'text-terracotta'} text-xs font-display uppercase tracking-[0.3em]">
                 ${category.boxed ? 'Sélection Rafraîchissante' : 'Spécialités Maison'}
@@ -1491,11 +1915,9 @@
             </div>
         `;
 
-        // Mode Encadré Compact (comme le tableau de boissons Whip Limeade / Mango Flash de la maquette)
         if (category.boxed) {
           html += renderBoxedCategoryContent(category, categoryItems, isDarkPanel);
         } else {
-          // Mode Standard avec visuels circulaires à double anneau + liste éditoriale
           html += renderStandardCategoryContent(category, categoryItems, isDarkPanel);
         }
 
@@ -1551,7 +1973,6 @@
       const compactItems = items.filter(i => i.displayStyle === 'compact');
       let html = '';
 
-      // 1. Plats phares avec photo circulaire entourée du double anneau
       if (featuredItems.length > 0) {
         html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-5">`;
         featuredItems.forEach(item => {
@@ -1560,7 +1981,6 @@
         html += `</div>`;
       }
 
-      // 2. Plats en colonnes éditoriales avec filet sous le nom et prix aligné à droite
       if (compactItems.length > 0) {
         html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 ${featuredItems.length > 0 ? 'pt-3' : ''}">`;
         compactItems.forEach(item => {
@@ -1583,7 +2003,6 @@
 
       return `
         <article class="rounded-2xl p-4 sm:p-5 ${cardBg} flex items-center gap-4 transition-all">
-          <!-- Visuel circulaire à double anneau signature -->
           <div class="shrink-0">
             <div class="w-24 h-24 sm:w-28 sm:h-28 ${isDarkPanel ? 'dish-ring-dark' : 'dish-ring-light'} overflow-hidden bg-charcoal">
               <img
@@ -1595,7 +2014,6 @@
             </div>
           </div>
 
-          <!-- Texte + Filet séparateur + Prix + Bouton commande -->
           <div class="flex-1 min-w-0 flex flex-col justify-between space-y-2">
             <div>
               <h4 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wide ${isDarkPanel ? 'text-white' : 'text-slateboard'} leading-snug">
@@ -1608,7 +2026,6 @@
               ` : ''}
             </div>
 
-            <!-- Filet horizontal inspiré de la maquette -->
             <div class="border-t ${isDarkPanel ? 'border-white/20' : 'border-slateboard/20'} pt-2 flex items-center justify-between gap-2">
               <span class="font-display text-base sm:text-lg font-bold ${isDarkPanel ? 'text-amber' : 'text-terracotta-dark'}">
                 ${formatPrice(item.price)}
@@ -1631,7 +2048,6 @@
             ? (isDarkPanel ? 'bg-charcoal border border-amber/60' : 'bg-terracotta-soft/60 border border-terracotta/50')
             : (isDarkPanel ? 'hover:bg-white/5' : 'hover:bg-chalk')
         }">
-          <!-- Ligne Titre + Prix aligné à droite -->
           <div class="flex items-baseline justify-between gap-3 border-b ${isDarkPanel ? 'border-white/15' : 'border-slateboard/15'} pb-1.5">
             <h4 class="font-display text-base sm:text-lg font-bold uppercase tracking-wide ${isDarkPanel ? 'text-white' : 'text-slateboard'}">
               ${escapeHtml(item.name)}
@@ -1653,7 +2069,6 @@
       `;
     }
 
-    // Encadré spécial Boissons / Suppléments inspiré de la boîte bordée de la planche 2 & 3
     function renderBoxedCategoryContent(category, categoryItems, isDarkPanel) {
       const borderClass = isDarkPanel ? 'border-amber/50 bg-charcoal/70' : 'border-slateboard/30 bg-chalk/60';
       const subcats = appData.subcategories.filter(s => s.categoryId === category.id);
@@ -1754,7 +2169,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 3. GESTION DE LA LISTE DE COMMANDE MULTI-CATÉGORIES
+    // 3. GESTION DE LA LISTE DE COMMANDE
     // ---------------------------------------------------------------------
     function updateItemQuantity(itemId, delta) {
       const current = clientOrder[itemId] || 0;
@@ -1840,6 +2255,7 @@
     }
 
     function openOrderDrawer() {
+      populateOrderTableSelect();
       document.getElementById('order-drawer-backdrop').classList.remove('hidden');
       document.getElementById('order-drawer').classList.remove('translate-x-full');
     }
@@ -1847,6 +2263,19 @@
     function closeOrderDrawer() {
       document.getElementById('order-drawer-backdrop').classList.add('hidden');
       document.getElementById('order-drawer').classList.add('translate-x-full');
+    }
+
+    function populateOrderTableSelect() {
+      const select = document.getElementById('order-table-select');
+      if (!select) return;
+      const activeTables = (appData.tables || []).filter(t => t.active !== false);
+      if (activeTables.length === 0) {
+        select.innerHTML = `<option value="">Aucune table</option>`;
+        return;
+      }
+      const prevVal = select.value;
+      select.innerHTML = `<option value="">Choisir...</option>` +
+        activeTables.map(t => `<option value="${t.id}" ${t.id === prevVal ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('');
     }
 
     function clearOrder() {
@@ -1858,11 +2287,19 @@
       showToast('Sélection réinitialisée');
     }
 
-    function confirmOrderForServer() {
+    async function confirmOrderForServer() {
       const entries = Object.entries(clientOrder).filter(([id, qty]) => qty > 0);
       if (entries.length === 0) return;
 
-      const tableNum = document.getElementById('order-table-number').value.trim();
+      const tableId = document.getElementById('order-table-select').value;
+      if (!tableId) {
+        showToast('Veuillez sélectionner une table existante');
+        document.getElementById('order-table-select').focus();
+        return;
+      }
+
+      const tableObj = (appData.tables || []).find(t => t.id === tableId);
+      const tableLabel = tableObj ? tableObj.label : tableId;
       const note = document.getElementById('order-note').value.trim();
       let total = 0;
 
@@ -1873,14 +2310,28 @@
         return `<li class="flex justify-between py-1.5 border-b border-neutral-100"><span><strong>${qty}×</strong> ${escapeHtml(item.name)}</span><span class="font-bold">${formatPrice(item.price * qty)}</span></li>`;
       }).join('');
 
+      const assignedServerNames = (appData.assignments || [])
+        .filter(a => a.tableId === tableId)
+        .map(a => (appData.servers || []).find(s => s.id === a.serverId && s.active !== false))
+        .filter(Boolean)
+        .map(s => s.name);
+
+      await DBConnector.createOrder(tableId, note, entries, total);
+
       closeOrderDrawer();
 
       openCustomModal(
-        'Votre Commande Prête',
+        'Commande Transmise',
         `
           <div class="space-y-3">
-            <p class="text-xs text-neutral-500">Présentez cet écran à votre serveur :</p>
-            ${tableNum ? `<p class="text-xs font-bold uppercase tracking-wider text-white bg-terracotta px-3 py-1 rounded-lg inline-block">Table : ${escapeHtml(tableNum)}</p>` : ''}
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-white bg-terracotta px-3 py-1 rounded-lg">
+                ${escapeHtml(tableLabel)}
+              </span>
+              ${assignedServerNames.length > 0
+                ? `<span class="text-xs font-semibold text-slateboard bg-chalk px-3 py-1 rounded-lg border border-slateboard/15">Serveur assigné : ${escapeHtml(assignedServerNames.join(', '))}</span>`
+                : `<span class="text-xs text-neutral-500 italic">Aucun serveur assigné à cette table</span>`}
+            </div>
             <ul class="text-xs space-y-1 max-h-52 overflow-y-auto">${summaryLines}</ul>
             ${note ? `<p class="text-xs italic text-neutral-600 bg-chalk p-2.5 rounded-lg">Note : "${escapeHtml(note)}"</p>` : ''}
             <div class="pt-2 flex justify-between items-center font-display text-xl uppercase font-bold text-slateboard">
@@ -1893,7 +2344,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 4. BASCULE MODE CLIENT / ESPACE GÉRANT
+    // 4. BASCULE CARTE / ESPACE GÉRANT
     // ---------------------------------------------------------------------
     function requestAdminAccess() {
       if (isAdminUnlocked) {
@@ -1942,6 +2393,7 @@
         btnClient.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-terracotta text-white shadow-xs';
         btnAdmin.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer text-neutral-300 hover:text-white';
         applyRestaurantIdentity();
+        populateOrderTableSelect();
         renderClientView();
         updateOrderUI();
       } else {
@@ -1956,9 +2408,10 @@
     }
 
     function switchAdminTab(tabName) {
-      ['items', 'categories', 'qrcode'].forEach(t => {
+      ['items', 'categories', 'tables-servers', 'qrcode'].forEach(t => {
         const panel = document.getElementById(`admin-panel-${t}`);
         const btn = document.getElementById(`tab-admin-${t}`);
+        if (!panel || !btn) return;
         if (t === tabName) {
           panel.classList.remove('hidden');
           panel.classList.add('grid');
@@ -1976,19 +2429,26 @@
     }
 
     // ---------------------------------------------------------------------
-    // 5. LOGIQUE DE GESTION GÉRANT (CRUD CATÉGORIES, PLATS, QR CODE)
+    // 5. LOGIQUE DE GESTION GÉRANT (CATÉGORIES, PLATS, TABLES & SERVEURS)
     // ---------------------------------------------------------------------
     function renderAdminAll() {
+      DBConnector.updateStatusBadge();
       populateAdminCategorySelects();
+      populateAdminFilterControls();
       renderAdminItemsList();
       renderAdminCategoriesList();
       renderAdminSubcategoriesList();
+      renderAdminTablesList();
+      renderAdminServersList();
 
+      const dbCfg = DBConnector.getConfig();
       document.getElementById('setting-restaurant-name').value = appData.settings.restaurantName;
       document.getElementById('setting-welcome-msg').value = appData.settings.welcomeMessage;
       document.getElementById('setting-hours').value = appData.settings.hours || '';
       document.getElementById('setting-phone').value = appData.settings.phone || '';
       document.getElementById('setting-qr-url').value = appData.settings.qrUrl;
+      document.getElementById('setting-supabase-url').value = dbCfg.url || '';
+      document.getElementById('setting-supabase-key').value = dbCfg.anonKey || '';
     }
 
     function populateAdminCategorySelects() {
@@ -2011,67 +2471,158 @@
         subcats.map(s => `<option value="${s.id}" ${s.id === selectedSubId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
     }
 
-    function addCategory(e) {
+    function populateAdminFilterControls() {
+      const catFilter = document.getElementById('admin-filter-category');
+      const prevCat = catFilter.value || 'ALL';
+      catFilter.innerHTML = `<option value="ALL">Toutes les catégories</option>` +
+        appData.categories.map(c => `<option value="${c.id}" ${c.id === prevCat ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+
+      updateAdminFilterSubcategoryOptions();
+      updateAdminQuickEditSelect();
+    }
+
+    function onAdminFilterCategoryChange() {
+      updateAdminFilterSubcategoryOptions();
+      updateAdminQuickEditSelect();
+      renderAdminItemsList();
+    }
+
+    function onAdminFilterSubcategoryChange() {
+      updateAdminQuickEditSelect();
+      renderAdminItemsList();
+    }
+
+    function updateAdminFilterSubcategoryOptions() {
+      const catId = document.getElementById('admin-filter-category').value;
+      const subFilter = document.getElementById('admin-filter-subcategory');
+      const subcats = catId === 'ALL'
+        ? appData.subcategories
+        : appData.subcategories.filter(s => s.categoryId === catId);
+
+      subFilter.innerHTML = `<option value="ALL">Toutes</option>` +
+        subcats.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    }
+
+    function getFilteredAdminItems() {
+      const catId = document.getElementById('admin-filter-category').value;
+      const subId = document.getElementById('admin-filter-subcategory').value;
+      return appData.items.filter(item => {
+        if (catId !== 'ALL' && item.categoryId !== catId) return false;
+        if (subId !== 'ALL' && item.subcategoryId !== subId) return false;
+        return true;
+      });
+    }
+
+    function updateAdminQuickEditSelect() {
+      const quickSelect = document.getElementById('admin-quick-edit-select');
+      const filtered = getFilteredAdminItems();
+      quickSelect.innerHTML = `<option value="">-- Choisir (${filtered.length}) --</option>` +
+        filtered.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${formatPrice(i.price)})</option>`).join('');
+    }
+
+    function quickSelectArticleToEdit(itemId) {
+      if (!itemId) return;
+      editMenuItem(itemId);
+      document.getElementById('item-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function handlePhotoFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      pendingPhotoFile = file;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        pendingPhotoDataUrl = e.target.result;
+        const preview = document.getElementById('item-photo-preview');
+        preview.src = pendingPhotoDataUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('btn-clear-photo').classList.remove('hidden');
+        document.getElementById('item-photo-status').textContent = `Fichier prêt : ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedPhoto() {
+      pendingPhotoFile = null;
+      pendingPhotoDataUrl = '';
+      document.getElementById('item-photo-file').value = '';
+      document.getElementById('item-existing-image-url').value = '';
+      const preview = document.getElementById('item-photo-preview');
+      preview.src = '';
+      preview.classList.add('hidden');
+      document.getElementById('btn-clear-photo').classList.add('hidden');
+      document.getElementById('item-photo-status').textContent = 'Format JPG, PNG ou WEBP • Stocké en base';
+    }
+
+    async function addCategory(e) {
       e.preventDefault();
       const input = document.getElementById('new-category-name');
       const boxed = document.getElementById('new-category-boxed').checked;
       const name = input.value.trim();
       if (!name) return;
 
-      appData.categories.push({
-        id: 'cat-' + Date.now(),
+      const newCat = {
+        id: generateUuid(),
         name,
         boxed
-      });
+      };
+      appData.categories.push(newCat);
       input.value = '';
       document.getElementById('new-category-boxed').checked = false;
-      saveAppData();
+      saveLocalAppData();
+      await DBConnector.upsertCategory(newCat, appData.categories.length - 1);
       renderAdminAll();
       showToast('Catégorie ajoutée');
     }
 
-    function toggleCategoryBoxed(catId) {
+    async function toggleCategoryBoxed(catId) {
       const cat = appData.categories.find(c => c.id === catId);
       if (!cat) return;
       cat.boxed = !cat.boxed;
-      saveAppData();
+      saveLocalAppData();
+      await DBConnector.upsertCategory(cat);
       renderAdminCategoriesList();
       showToast('Style de catégorie mis à jour');
     }
 
-    function deleteCategory(catId) {
+    async function deleteCategory(catId) {
       appData.categories = appData.categories.filter(c => c.id !== catId);
       appData.subcategories = appData.subcategories.filter(s => s.categoryId !== catId);
       appData.items = appData.items.filter(i => i.categoryId !== catId);
-      saveAppData();
+      saveLocalAppData();
+      await DBConnector.deleteCategory(catId);
       renderAdminAll();
       showToast('Catégorie supprimée');
     }
 
-    function addSubcategory(e) {
+    async function addSubcategory(e) {
       e.preventDefault();
       const categoryId = document.getElementById('subcat-parent-select').value;
       const input = document.getElementById('new-subcategory-name');
       const name = input.value.trim();
       if (!categoryId || !name) return;
 
-      appData.subcategories.push({
-        id: 'sub-' + Date.now(),
+      const newSub = {
+        id: generateUuid(),
         categoryId,
         name
-      });
+      };
+      appData.subcategories.push(newSub);
       input.value = '';
-      saveAppData();
+      saveLocalAppData();
+      await DBConnector.upsertSubcategory(newSub, appData.subcategories.length - 1);
       renderAdminAll();
       showToast('Sous-catégorie ajoutée');
     }
 
-    function deleteSubcategory(subId) {
+    async function deleteSubcategory(subId) {
       appData.subcategories = appData.subcategories.filter(s => s.id !== subId);
       appData.items.forEach(item => {
         if (item.subcategoryId === subId) item.subcategoryId = '';
       });
-      saveAppData();
+      saveLocalAppData();
+      await DBConnector.deleteSubcategory(subId);
       renderAdminAll();
       showToast('Sous-catégorie supprimée');
     }
@@ -2111,49 +2662,71 @@
       }).join('');
     }
 
-    function saveMenuItem(e) {
+    async function saveMenuItem(e) {
       e.preventDefault();
-      const editId = document.getElementById('edit-item-id').value;
-      const name = document.getElementById('item-name').value.trim();
-      const categoryId = document.getElementById('item-category').value;
-      const subcategoryId = document.getElementById('item-subcategory').value;
-      const price = parseInt(document.getElementById('item-price').value, 10) || 0;
-      const displayStyle = document.getElementById('item-display-style').value;
-      const imageUrl = document.getElementById('item-image').value.trim();
-      const description = document.getElementById('item-desc').value.trim();
-      const available = document.getElementById('item-available').checked;
+      const submitBtn = document.getElementById('btn-save-item');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enregistrement...';
 
-      if (!name || !categoryId) return;
+      try {
+        const editId = document.getElementById('edit-item-id').value;
+        const name = document.getElementById('item-name').value.trim();
+        const categoryId = document.getElementById('item-category').value;
+        const subcategoryId = document.getElementById('item-subcategory').value;
+        const price = parseInt(document.getElementById('item-price').value, 10) || 0;
+        const displayStyle = document.getElementById('item-display-style').value;
+        const description = document.getElementById('item-desc').value.trim();
+        const available = document.getElementById('item-available').checked;
 
-      if (editId) {
-        const idx = appData.items.findIndex(i => i.id === editId);
-        if (idx !== -1) {
-          appData.items[idx] = { id: editId, name, categoryId, subcategoryId, price, displayStyle, imageUrl, description, available };
+        if (!name || !categoryId) return;
+
+        let imageUrl = document.getElementById('item-existing-image-url').value || '';
+        if (pendingPhotoFile) {
+          imageUrl = await DBConnector.uploadPhoto(pendingPhotoFile);
         }
-        showToast('Article mis à jour');
-      } else {
-        appData.items.unshift({
-          id: 'item-' + Date.now(),
-          name,
-          categoryId,
-          subcategoryId,
-          price,
-          displayStyle,
-          imageUrl,
-          description,
-          available
-        });
-        showToast('Nouvel article ajouté');
-      }
 
-      saveAppData();
-      resetItemForm();
-      renderAdminItemsList();
+        let savedItem;
+        if (editId) {
+          const idx = appData.items.findIndex(i => i.id === editId);
+          savedItem = { id: editId, name, categoryId, subcategoryId, price, displayStyle, imageUrl, description, available };
+          if (idx !== -1) {
+            appData.items[idx] = savedItem;
+          }
+          showToast('Article mis à jour');
+        } else {
+          savedItem = {
+            id: generateUuid(),
+            name,
+            categoryId,
+            subcategoryId,
+            price,
+            displayStyle,
+            imageUrl,
+            description,
+            available
+          };
+          appData.items.unshift(savedItem);
+          showToast('Nouvel article ajouté');
+        }
+
+        saveLocalAppData();
+        await DBConnector.upsertMenuItem(savedItem);
+        resetItemForm();
+        populateAdminFilterControls();
+        renderAdminItemsList();
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Enregistrer l'article";
+      }
     }
 
     function editMenuItem(itemId) {
       const item = appData.items.find(i => i.id === itemId);
       if (!item) return;
+
+      pendingPhotoFile = null;
+      pendingPhotoDataUrl = '';
+      document.getElementById('item-photo-file').value = '';
 
       document.getElementById('item-form-title').textContent = 'Modifier l’article';
       document.getElementById('edit-item-id').value = item.id;
@@ -2162,10 +2735,23 @@
       populateSubcategorySelect(item.categoryId, item.subcategoryId || '');
       document.getElementById('item-price').value = item.price;
       document.getElementById('item-display-style').value = item.displayStyle || 'featured';
-      document.getElementById('item-image').value = item.imageUrl || '';
+      document.getElementById('item-existing-image-url').value = item.imageUrl || '';
       document.getElementById('item-desc').value = item.description || '';
       document.getElementById('item-available').checked = item.available;
       document.getElementById('btn-cancel-edit-item').classList.remove('hidden');
+
+      const preview = document.getElementById('item-photo-preview');
+      if (item.imageUrl) {
+        preview.src = item.imageUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('btn-clear-photo').classList.remove('hidden');
+        document.getElementById('item-photo-status').textContent = 'Photo actuelle enregistrée';
+      } else {
+        preview.src = '';
+        preview.classList.add('hidden');
+        document.getElementById('btn-clear-photo').classList.add('hidden');
+        document.getElementById('item-photo-status').textContent = 'Format JPG, PNG ou WEBP • Stocké en base';
+      }
     }
 
     function resetItemForm() {
@@ -2174,43 +2760,55 @@
       document.getElementById('item-form').reset();
       document.getElementById('item-available').checked = true;
       document.getElementById('btn-cancel-edit-item').classList.add('hidden');
+      document.getElementById('admin-quick-edit-select').value = '';
+      clearSelectedPhoto();
       if (appData.categories.length > 0) {
         populateSubcategorySelect(document.getElementById('item-category').value);
       }
     }
 
-    function deleteMenuItem(itemId) {
+    async function deleteMenuItem(itemId) {
       appData.items = appData.items.filter(i => i.id !== itemId);
       delete clientOrder[itemId];
-      saveAppData();
+      saveLocalAppData();
       saveClientOrder();
+      await DBConnector.deleteMenuItem(itemId);
+      populateAdminFilterControls();
       renderAdminItemsList();
       showToast('Article supprimé');
     }
 
     function renderAdminItemsList() {
       const list = document.getElementById('admin-items-list');
-      document.getElementById('admin-items-count').textContent = `${appData.items.length} articles`;
+      const filteredItems = getFilteredAdminItems();
+      document.getElementById('admin-items-count').textContent = `${filteredItems.length} / ${appData.items.length} articles`;
 
-      list.innerHTML = appData.items.map(item => {
+      if (filteredItems.length === 0) {
+        list.innerHTML = `<p class="text-xs text-neutral-500 italic py-6 text-center">Aucun article dans cette sélection.</p>`;
+        return;
+      }
+
+      list.innerHTML = filteredItems.map(item => {
         const cat = appData.categories.find(c => c.id === item.categoryId);
         const sub = appData.subcategories.find(s => s.id === item.subcategoryId);
 
         return `
           <div class="p-4 rounded-xl bg-chalk border border-slateboard/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] font-display uppercase tracking-wider px-2 py-0.5 rounded bg-slateboard text-amber">
-                  ${cat ? escapeHtml(cat.name) : 'Sans catégorie'}
-                </span>
-                ${sub ? `<span class="text-[11px] text-neutral-600">• ${escapeHtml(sub.name)}</span>` : ''}
-                <span class="text-[10px] px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600">
-                  ${item.displayStyle === 'compact' ? 'Liste compacte' : 'Cercle photo'}
-                </span>
-                ${!item.available ? `<span class="text-[10px] px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold">Épuisé</span>` : ''}
+            <div class="flex items-center gap-3 min-w-0">
+              ${item.imageUrl ? `
+                <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" onerror="this.style.display='none'" class="w-12 h-12 rounded-full object-cover border border-slateboard/20 shrink-0" />
+              ` : ''}
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] font-display uppercase tracking-wider px-2 py-0.5 rounded bg-slateboard text-amber">
+                    ${cat ? escapeHtml(cat.name) : 'Sans catégorie'}
+                  </span>
+                  ${sub ? `<span class="text-[11px] text-neutral-600">• ${escapeHtml(sub.name)}</span>` : ''}
+                  ${!item.available ? `<span class="text-[10px] px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold">Épuisé</span>` : ''}
+                </div>
+                <h4 class="font-display text-lg uppercase tracking-wide text-slateboard truncate">${escapeHtml(item.name)}</h4>
+                <p class="text-xs font-bold text-terracotta-dark">${formatPrice(item.price)}</p>
               </div>
-              <h4 class="font-display text-lg uppercase tracking-wide text-slateboard">${escapeHtml(item.name)}</h4>
-              <p class="text-xs font-bold text-terracotta-dark">${formatPrice(item.price)}</p>
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
@@ -2227,14 +2825,248 @@
     }
 
     // ---------------------------------------------------------------------
-    // 6. GÉNÉRATEUR DE QR CODE & PARAMÈTRES
+    // 5B. GESTION DES TABLES, SERVEURS & ASSIGNATION DES TABLES
     // ---------------------------------------------------------------------
-    function saveRestaurantSettings() {
+    async function addRestaurantTable(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-table-label');
+      const label = input.value.trim();
+      if (!label) return;
+
+      const exists = (appData.tables || []).some(t => t.label.toLowerCase() === label.toLowerCase());
+      if (exists) {
+        showToast('Ce numéro de table existe déjà');
+        return;
+      }
+
+      const newTable = {
+        id: generateUuid(),
+        label,
+        active: true
+      };
+      appData.tables.push(newTable);
+      input.value = '';
+      saveLocalAppData();
+      await DBConnector.upsertTable(newTable);
+      renderAdminTablesList();
+      renderAdminServersList();
+      populateOrderTableSelect();
+      showToast(`Table "${label}" créée`);
+    }
+
+    async function toggleTableActive(tableId) {
+      const tbl = (appData.tables || []).find(t => t.id === tableId);
+      if (!tbl) return;
+      tbl.active = !tbl.active;
+      saveLocalAppData();
+      await DBConnector.upsertTable(tbl);
+      renderAdminTablesList();
+      renderAdminServersList();
+      populateOrderTableSelect();
+      showToast('Statut de la table mis à jour');
+    }
+
+    async function deleteRestaurantTable(tableId) {
+      appData.tables = (appData.tables || []).filter(t => t.id !== tableId);
+      appData.assignments = (appData.assignments || []).filter(a => a.tableId !== tableId);
+      saveLocalAppData();
+      await DBConnector.deleteTable(tableId);
+      renderAdminTablesList();
+      renderAdminServersList();
+      populateOrderTableSelect();
+      showToast('Table supprimée');
+    }
+
+    function renderAdminTablesList() {
+      const container = document.getElementById('admin-tables-list');
+      if (!container) return;
+      const tables = appData.tables || [];
+      if (tables.length === 0) {
+        container.innerHTML = `<p class="text-xs text-neutral-400 italic">Aucune table enregistrée.</p>`;
+        return;
+      }
+
+      container.innerHTML = tables.map(tbl => {
+        const assignedCount = (appData.assignments || []).filter(a => a.tableId === tbl.id).length;
+        return `
+          <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-chalk border border-slateboard/15 gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display text-base uppercase tracking-wide text-slateboard">${escapeHtml(tbl.label)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${tbl.active ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-200 text-neutral-600'} font-semibold">
+                  ${tbl.active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <p class="text-[11px] text-neutral-500">${assignedCount} serveur(s) assigné(s)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleTableActive('${tbl.id}')" class="text-xs text-terracotta-dark underline cursor-pointer">
+                ${tbl.active ? 'Désactiver' : 'Activer'}
+              </button>
+              <button onclick="deleteRestaurantTable('${tbl.id}')" class="text-xs text-red-600 font-semibold hover:underline cursor-pointer">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveServer(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-server-id').value;
+      const name = document.getElementById('server-name').value.trim();
+      const accessCode = document.getElementById('server-access-code').value.trim();
+      const active = document.getElementById('server-active').checked;
+      if (!name || !accessCode) return;
+
+      let srvObj;
+      if (editId) {
+        const idx = (appData.servers || []).findIndex(s => s.id === editId);
+        srvObj = { id: editId, name, accessCode, active };
+        if (idx !== -1) appData.servers[idx] = srvObj;
+        showToast('Serveur mis à jour');
+      } else {
+        srvObj = { id: generateUuid(), name, accessCode, active };
+        appData.servers.push(srvObj);
+        showToast(`Serveur "${name}" créé`);
+      }
+
+      saveLocalAppData();
+      await DBConnector.upsertServer(srvObj);
+      resetServerForm();
+      renderAdminServersList();
+    }
+
+    function editServer(serverId) {
+      const srv = (appData.servers || []).find(s => s.id === serverId);
+      if (!srv) return;
+      document.getElementById('edit-server-id').value = srv.id;
+      document.getElementById('server-name').value = srv.name;
+      document.getElementById('server-access-code').value = srv.accessCode;
+      document.getElementById('server-active').checked = srv.active !== false;
+      document.getElementById('btn-cancel-edit-server').classList.remove('hidden');
+      document.getElementById('btn-save-server').textContent = 'Mettre à jour';
+    }
+
+    function resetServerForm() {
+      document.getElementById('edit-server-id').value = '';
+      document.getElementById('server-form').reset();
+      document.getElementById('server-active').checked = true;
+      document.getElementById('btn-cancel-edit-server').classList.add('hidden');
+      document.getElementById('btn-save-server').textContent = 'Enregistrer le serveur';
+    }
+
+    async function deleteServer(serverId) {
+      appData.servers = (appData.servers || []).filter(s => s.id !== serverId);
+      appData.assignments = (appData.assignments || []).filter(a => a.serverId !== serverId);
+      saveLocalAppData();
+      await DBConnector.deleteServer(serverId);
+      renderAdminTablesList();
+      renderAdminServersList();
+      showToast('Serveur supprimé');
+    }
+
+    async function toggleServerTableAssignment(serverId, tableId, isChecked) {
+      appData.assignments = (appData.assignments || []).filter(
+        a => !(a.serverId === serverId && a.tableId === tableId)
+      );
+      if (isChecked) {
+        appData.assignments.push({ serverId, tableId });
+      }
+      saveLocalAppData();
+      await DBConnector.setAssignment(serverId, tableId, isChecked);
+      renderAdminTablesList();
+      renderAdminServersList();
+      showToast(isChecked ? 'Table assignée au serveur' : 'Table retirée du serveur');
+    }
+
+    function renderAdminServersList() {
+      const container = document.getElementById('admin-servers-list');
+      if (!container) return;
+      const servers = appData.servers || [];
+      const tables = appData.tables || [];
+
+      if (servers.length === 0) {
+        container.innerHTML = `<p class="text-xs text-neutral-400 italic text-center py-6">Aucun serveur créé pour le moment.</p>`;
+        return;
+      }
+
+      container.innerHTML = servers.map(srv => {
+        const assignedTableIds = (appData.assignments || [])
+          .filter(a => a.serverId === srv.id)
+          .map(a => a.tableId);
+
+        const tableCheckboxesHtml = tables.length === 0
+          ? `<p class="text-[11px] text-neutral-400 italic">Créez d'abord des tables à gauche pour les assigner.</p>`
+          : tables.map(tbl => {
+              const checked = assignedTableIds.includes(tbl.id);
+              return `
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                  checked
+                    ? 'bg-slateboard text-amber border-slateboard'
+                    : 'bg-white text-slateboard border-slateboard/20 hover:border-terracotta'
+                }">
+                  <input
+                    type="checkbox"
+                    ${checked ? 'checked' : ''}
+                    onchange="toggleServerTableAssignment('${srv.id}', '${tbl.id}', this.checked)"
+                    class="accent-terracotta rounded cursor-pointer"
+                  />
+                  <span>${escapeHtml(tbl.label)}</span>
+                </label>
+              `;
+            }).join('');
+
+        return `
+          <div class="p-4 rounded-2xl bg-chalk border border-slateboard/15 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slateboard/10 pb-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-display text-lg uppercase tracking-wide text-slateboard">${escapeHtml(srv.name)}</h4>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-slateboard text-amber font-mono">
+                    Code : ${escapeHtml(srv.accessCode)}
+                  </span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full ${srv.active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-200 text-neutral-600'} font-semibold">
+                    ${srv.active !== false ? 'Actif' : 'Inactif'}
+                  </span>
+                </div>
+                <p class="text-[11px] text-neutral-500 mt-0.5">
+                  ${assignedTableIds.length} table(s) assignée(s)
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="editServer('${srv.id}')" class="px-3 py-1 rounded-lg bg-white border border-neutral-300 text-xs font-semibold hover:border-terracotta cursor-pointer">
+                  Modifier
+                </button>
+                <button onclick="deleteServer('${srv.id}')" class="px-3 py-1 rounded-lg bg-white border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
+                  Supprimer
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-2">Tables assignées à ce serveur :</p>
+              <div class="flex flex-wrap gap-2">
+                ${tableCheckboxesHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. GÉNÉRATEUR DE QR CODE, PARAMÈTRES & SYNCHRONISATION SUPABASE
+    // ---------------------------------------------------------------------
+    async function saveRestaurantSettings() {
       const name = document.getElementById('setting-restaurant-name').value.trim();
       const welcome = document.getElementById('setting-welcome-msg').value.trim();
       const hours = document.getElementById('setting-hours').value.trim();
       const phone = document.getElementById('setting-phone').value.trim();
       const qrUrl = document.getElementById('setting-qr-url').value.trim();
+      const sbUrl = document.getElementById('setting-supabase-url').value.trim();
+      const sbKey = document.getElementById('setting-supabase-key').value.trim();
 
       if (name) appData.settings.restaurantName = name;
       if (welcome) appData.settings.welcomeMessage = welcome;
@@ -2242,10 +3074,19 @@
       if (phone) appData.settings.phone = phone;
       if (qrUrl) appData.settings.qrUrl = qrUrl;
 
-      saveAppData();
+      DBConnector.saveConfig(sbUrl, sbKey);
+      DBConnector.init();
+
+      saveLocalAppData();
+      if (DBConnector.isConnected) {
+        await DBConnector.syncSettings();
+        await DBConnector.loadAllFromRemote();
+      }
+
       applyRestaurantIdentity();
+      renderAdminAll();
       generateQRCode();
-      showToast('Paramètres enregistrés');
+      showToast(DBConnector.isConnected ? 'Paramètres enregistrés et base connectée' : 'Paramètres enregistrés');
     }
 
     function generateQRCode() {
@@ -2287,8 +3128,9 @@
 
     function resetDemoData() {
       appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
-      saveAppData();
+      saveLocalAppData();
       applyRestaurantIdentity();
+      populateOrderTableSelect();
       renderAdminAll();
       renderClientView();
       showToast('Données de démonstration restaurées');

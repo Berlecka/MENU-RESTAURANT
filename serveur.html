@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAPHARI — Espace Serveur & Commandes</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts : Oswald, Playfair Display, Caveat, Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- SDK Supabase JS UMD pour la liaison temps réel / base partagée -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateboard: '#1E1F21',
+            charcoal: '#26282B',
+            chalk: '#F3F2EE',
+            paper: '#FFFFFF',
+            terracotta: {
+              DEFAULT: '#B85D3B',
+              dark: '#964729',
+              light: '#D47754',
+              soft: '#F7EBE6'
+            },
+            amber: {
+              DEFAULT: '#D49A42',
+              light: '#E6B76C',
+              dark: '#A87424'
+            }
+          },
+          fontFamily: {
+            display: ['"Oswald"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            script: ['"Caveat"', 'cursive'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F3F2EE;
+      color: #1E1F21;
+    }
+
+    .bg-slate-texture {
+      background-color: #1E1F21;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+        radial-gradient(rgba(212, 154, 66, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    .bg-chalk-texture {
+      background-color: #F3F2EE;
+      background-image: radial-gradient(rgba(30, 31, 33, 0.045) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
+  </style>
+</head>
+<body class="bg-chalk-texture text-slateboard antialiased selection:bg-terracotta selection:text-white min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 1. EN-TÊTE SERVEUR                                                    -->
+  <!-- ===================================================================== -->
+  <header class="bg-slate-texture text-white border-b-2 border-amber/50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full border-2 border-amber bg-charcoal flex items-center justify-center shrink-0">
+            <span class="font-display text-sm font-bold tracking-wider text-amber uppercase">SRV</span>
+          </div>
+          <div>
+            <span id="header-restaurant-name" class="font-display text-2xl font-bold uppercase tracking-wider text-white block leading-none">
+              SAPHARI
+            </span>
+            <span class="text-[10px] uppercase tracking-[0.25em] text-amber mt-1 block">
+              Service en Salle & Commandes
+            </span>
+          </div>
+        </div>
+
+        <div id="server-session-bar" class="hidden flex-wrap items-center gap-2.5">
+          <span id="active-server-badge" class="px-3.5 py-1.5 rounded-full bg-charcoal border border-amber text-xs font-semibold text-amber">
+            Serveur : —
+          </span>
+          <button type="button" onclick="openManualOrderModal()" class="px-4 py-2 rounded-full bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-light transition cursor-pointer shadow-sm">
+            + Saisir une commande
+          </button>
+          <button type="button" onclick="refreshOrders()" class="px-3.5 py-2 rounded-full bg-charcoal border border-white/20 text-xs text-neutral-200 hover:text-amber hover:border-amber transition cursor-pointer">
+            Actualiser
+          </button>
+          <button type="button" onclick="logoutServer()" class="px-3.5 py-2 rounded-full border border-white/20 text-xs text-neutral-300 hover:text-white transition cursor-pointer">
+            Déconnexion
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ÉCRAN DE CONNEXION SERVEUR                                         -->
+  <!-- ===================================================================== -->
+  <section id="server-login-view" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border-2 border-slateboard/15 shadow-xl space-y-6">
+      <div class="text-center space-y-1">
+        <span class="text-[10px] font-display uppercase tracking-[0.3em] text-terracotta font-semibold">Accès Équipe</span>
+        <h1 class="font-display text-3xl uppercase tracking-wider text-slateboard">Connexion Serveur</h1>
+        <p class="text-xs text-neutral-500">Sélectionnez votre profil et saisissez votre code d'accès attribué par le gérant.</p>
+      </div>
+
+      <form onsubmit="handleServerLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-server-select" class="block text-xs font-bold text-slateboard uppercase tracking-wider mb-1">
+            Serveur *
+          </label>
+          <select id="login-server-select" required class="w-full px-3.5 py-2.5 text-sm font-semibold bg-chalk border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta">
+          </select>
+        </div>
+
+        <div>
+          <label for="login-server-code" class="block text-xs font-bold text-slateboard uppercase tracking-wider mb-1">
+            Code d'accès *
+          </label>
+          <input id="login-server-code" type="password" required placeholder="Ex: 1001" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-chalk border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta" />
+          <p id="login-server-error" class="text-xs text-red-600 font-semibold mt-1 hidden">
+            Code d'accès incorrect ou compte serveur inactif.
+          </p>
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-terracotta text-white font-display uppercase tracking-widest text-sm hover:bg-terracotta-dark transition cursor-pointer shadow-md">
+          Ouvrir mes commandes
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. TABLEAU DE BORD COMMANDES DES TABLES ASSIGNÉES                     -->
+  <!-- ===================================================================== -->
+  <main id="server-dashboard-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <!-- Résumé des tables assignées & filtres -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slateboard/15 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-display uppercase tracking-[0.25em] text-terracotta font-semibold">Périmètre attribué</span>
+          <h2 id="assigned-tables-heading" class="font-display text-2xl uppercase tracking-wide text-slateboard mt-0.5">
+            Tables assignées
+          </h2>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slateboard cursor-pointer bg-chalk px-3.5 py-2 rounded-xl border border-slateboard/15">
+          <input id="toggle-all-tables-scope" type="checkbox" onchange="renderOrdersBoard()" class="accent-terracotta rounded cursor-pointer" />
+          <span>Voir aussi les autres tables du restaurant</span>
+        </label>
+      </div>
+
+      <div id="assigned-tables-chips" class="flex flex-wrap gap-2">
+      </div>
+
+      <!-- Filtres par table et statut -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slateboard/10">
+        <div>
+          <label for="filter-order-table" class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">Filtrer par table</label>
+          <select id="filter-order-table" onchange="renderOrdersBoard()" class="w-full px-3 py-2 text-xs font-semibold bg-chalk border border-slateboard/20 rounded-xl focus:outline-none focus:border-terracotta">
+            <option value="ALL">Toutes les tables de ma vue</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-order-status" class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">Filtrer par statut</label>
+          <select id="filter-order-status" onchange="renderOrdersBoard()" class="w-full px-3 py-2 text-xs font-semibold bg-chalk border border-slateboard/20 rounded-xl focus:outline-none focus:border-terracotta">
+            <option value="ALL">Tous les statuts</option>
+            <option value="envoyee">Envoyée</option>
+            <option value="en_preparation">En préparation</option>
+            <option value="servie">Servie</option>
+            <option value="annulee">Annulée</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des commandes -->
+    <div id="orders-board-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 4. MODALE SAISIE MANUELLE / MODIFICATION D'UNE COMMANDE               -->
+  <!-- ===================================================================== -->
+  <div id="order-editor-modal" class="fixed inset-0 z-50 bg-slateboard/80 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col border-2 border-amber shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-texture text-white flex items-center justify-between border-b border-amber/40">
+        <div>
+          <span id="editor-modal-kicker" class="text-[10px] uppercase tracking-[0.25em] text-amber font-semibold">Commande</span>
+          <h3 id="editor-modal-title" class="font-display text-2xl uppercase tracking-wider">Nouvelle Commande</h3>
+        </div>
+        <button type="button" onclick="closeOrderEditorModal()" class="w-9 h-9 rounded-full border border-white/20 text-neutral-300 hover:text-amber cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="editing-order-id" value="" />
+        <input type="hidden" id="editing-order-source" value="server" />
+
+        <!-- Informations de table, statut et note -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-chalk border border-slateboard/15">
+          <div>
+            <label for="editor-table-select" class="block text-[10px] font-bold uppercase tracking-wider text-slateboard mb-1">
+              Table *
+            </label>
+            <select id="editor-table-select" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta">
+            </select>
+          </div>
+
+          <div>
+            <label for="editor-status-select" class="block text-[10px] font-bold uppercase tracking-wider text-slateboard mb-1">
+              Statut de la commande
+            </label>
+            <select id="editor-status-select" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta">
+              <option value="envoyee">Envoyée</option>
+              <option value="en_preparation">En préparation</option>
+              <option value="servie">Servie</option>
+              <option value="annulee">Annulée</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="editor-note-input" class="block text-[10px] font-bold uppercase tracking-wider text-slateboard mb-1">
+              Note / Précision cuisine ou service
+            </label>
+            <input id="editor-note-input" type="text" placeholder="Ex: Sans piment, servir les boissons en premier..." class="w-full px-3.5 py-2 text-xs font-medium bg-white border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
+        <!-- Ajout rapide d'un article du menu à la commande -->
+        <div class="p-4 rounded-2xl bg-chalk border border-slateboard/15 space-y-3">
+          <label class="block text-xs font-bold text-slateboard uppercase tracking-wider">
+            Ajouter un article du menu à la commande
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="editor-category-select" class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                1. Catégorie
+              </label>
+              <select id="editor-category-select" onchange="onEditorCategoryChange()" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta">
+              </select>
+            </div>
+            <div>
+              <label for="editor-subcategory-select" class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                2. Sous-catégorie
+              </label>
+              <select id="editor-subcategory-select" onchange="onEditorSubcategoryChange()" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta">
+              </select>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <div class="flex-1">
+              <label for="editor-add-item-select" class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                3. Article de la sélection
+              </label>
+              <select id="editor-add-item-select" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slateboard/25 rounded-xl focus:outline-none focus:border-terracotta">
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="addMenuItemToEditorDraft()" class="px-4 py-2 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs hover:bg-charcoal transition cursor-pointer shrink-0">
+                + Ajouter
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lignes de la commande en cours d'édition -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-500">Articles de la commande</h4>
+          <div id="editor-draft-items" class="space-y-2">
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-chalk border-t border-slateboard/15 flex items-center justify-between gap-4">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-500 block">Total commande</span>
+          <span id="editor-draft-total" class="font-display text-2xl font-bold text-slateboard">0 FCFA</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeOrderEditorModal()" class="px-4 py-2.5 rounded-xl border border-slateboard/25 bg-white text-xs font-bold uppercase tracking-wider text-slateboard cursor-pointer">
+            Annuler
+          </button>
+          <button type="button" id="btn-save-order-draft" onclick="saveOrderDraft()" class="px-5 py-2.5 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer shadow-md">
+            Enregistrer la commande
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast discret en haut -->
+  <div id="toast-notification" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slateboard text-white border border-amber px-5 py-2.5 rounded-full text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+    Action effectuée
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. LOGIQUE JAVASCRIPT SERVEUR & CONNECTEUR COMMANDES                  -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY_DATA = 'saphari_bistrot_menu_v4';
+    const STORAGE_KEY_SHARED_ORDERS = 'saphari_shared_orders_v1';
+    const STORAGE_KEY_DB_CFG = 'saphari_supabase_config_v1';
+    const STORAGE_KEY_SERVER_SESSION = 'saphari_active_server_v1';
+
+    const DEFAULT_DATA = {
+      settings: {
+        restaurantName: 'SAPHARI'
+      },
+      categories: [
+        { id: 'cat-breakfast', name: 'Petit-Déjeuner & Brunch', boxed: false },
+        { id: 'cat-burgers', name: 'Burgers & Sandwichs', boxed: false },
+        { id: 'cat-plats', name: 'Plats & Tartes Salées', boxed: false },
+        { id: 'cat-boissons', name: 'Boissons & Cafés', boxed: true },
+        { id: 'cat-desserts', name: 'Desserts & Douceurs', boxed: false }
+      ],
+      subcategories: [
+        { id: 'sub-oeufs', categoryId: 'cat-breakfast', name: 'Œufs & Tartines' },
+        { id: 'sub-matinales', categoryId: 'cat-breakfast', name: 'Douceurs Matinales' },
+        { id: 'sub-burgers-sig', categoryId: 'cat-burgers', name: 'Burgers Signatures' },
+        { id: 'sub-sandwichs', categoryId: 'cat-burgers', name: 'Sandwichs Gourmets' },
+        { id: 'sub-tourtes', categoryId: 'cat-plats', name: 'Tourtes & Quiches' },
+        { id: 'sub-assiettes', categoryId: 'cat-plats', name: 'Assiettes Signatures' },
+        { id: 'sub-jus', categoryId: 'cat-boissons', name: 'Jus & Rafraîchissements' },
+        { id: 'sub-cafes', categoryId: 'cat-boissons', name: 'Cafés & Infusions' },
+        { id: 'sub-patisseries', categoryId: 'cat-desserts', name: 'Pâtisseries Maison' },
+        { id: 'sub-glaces', categoryId: 'cat-desserts', name: 'Coupes Glacées' }
+      ],
+      items: [
+        { id: 'item-bg-1', categoryId: 'cat-burgers', subcategoryId: 'sub-burgers-sig', name: 'Dish Bacon Burger', price: 5500, available: true },
+        { id: 'item-bg-2', categoryId: 'cat-burgers', subcategoryId: 'sub-burgers-sig', name: 'Salmon Burger', price: 6500, available: true },
+        { id: 'item-dr-1', categoryId: 'cat-boissons', subcategoryId: 'sub-jus', name: 'Whip Limeade', price: 2000, available: true }
+      ],
+      tables: [
+        { id: 'tbl-1', label: 'Table 01', active: true },
+        { id: 'tbl-2', label: 'Table 02', active: true },
+        { id: 'tbl-3', label: 'Table 03', active: true },
+        { id: 'tbl-4', label: 'Terrasse 01', active: true },
+        { id: 'tbl-5', label: 'Terrasse 02', active: true },
+        { id: 'tbl-6', label: 'VIP 01', active: true }
+      ],
+      servers: [
+        { id: 'srv-1', name: 'Aya Koné', accessCode: '1001', active: true },
+        { id: 'srv-2', name: 'Marc Yao', accessCode: '1002', active: true }
+      ],
+      assignments: [
+        { serverId: 'srv-1', tableId: 'tbl-1' },
+        { serverId: 'srv-1', tableId: 'tbl-2' },
+        { serverId: 'srv-1', tableId: 'tbl-3' },
+        { serverId: 'srv-2', tableId: 'tbl-4' },
+        { serverId: 'srv-2', tableId: 'tbl-5' },
+        { serverId: 'srv-2', tableId: 'tbl-6' }
+      ]
+    };
+
+    const STATUS_LABELS = {
+      envoyee: { label: 'Envoyée', cls: 'bg-amber/20 text-amber-dark border border-amber' },
+      en_preparation: { label: 'En préparation', cls: 'bg-terracotta-soft text-terracotta-dark border border-terracotta' },
+      servie: { label: 'Servie', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
+      annulee: { label: 'Annulée', cls: 'bg-neutral-200 text-neutral-600 border border-neutral-300' }
+    };
+
+    const ServerConnector = {
+      client: null,
+      isConnected: false,
+
+      init() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_DB_CFG);
+          const cfg = raw ? JSON.parse(raw) : { url: '', anonKey: '' };
+          const sbLib = window.supabase;
+          if (cfg.url && cfg.anonKey && sbLib && typeof sbLib.createClient === 'function') {
+            this.client = sbLib.createClient(cfg.url.trim(), cfg.anonKey.trim());
+            this.isConnected = true;
+          } else {
+            this.client = null;
+            this.isConnected = false;
+          }
+        } catch (e) {
+          this.client = null;
+          this.isConnected = false;
+        }
+      },
+
+      async loadCatalogAndAssignments() {
+        if (!this.isConnected || !this.client) return false;
+        try {
+          const [settingsRes, catsRes, subcatsRes, itemsRes, tablesRes, serversRes, assignRes] = await Promise.all([
+            this.client.from('restaurant_settings').select('*').eq('id', 'main').maybeSingle(),
+            this.client.from('categories').select('*').order('sort_order', { ascending: true }),
+            this.client.from('subcategories').select('*').order('sort_order', { ascending: true }),
+            this.client.from('menu_items').select('*').order('name', { ascending: true }),
+            this.client.from('restaurant_tables').select('*').order('label', { ascending: true }),
+            this.client.from('servers').select('*').order('name', { ascending: true }),
+            this.client.from('server_table_assignments').select('*')
+          ]);
+
+          if (settingsRes.data && settingsRes.data.restaurant_name) {
+            appData.settings.restaurantName = settingsRes.data.restaurant_name;
+          }
+          if (catsRes.data && catsRes.data.length > 0) {
+            appData.categories = catsRes.data.map(c => ({
+              id: c.id,
+              name: c.name,
+              boxed: !!c.boxed
+            }));
+          }
+          if (subcatsRes.data && subcatsRes.data.length > 0) {
+            appData.subcategories = subcatsRes.data.map(s => ({
+              id: s.id,
+              categoryId: s.category_id,
+              name: s.name
+            }));
+          }
+          if (itemsRes.data && itemsRes.data.length > 0) {
+            appData.items = itemsRes.data.map(i => ({
+              id: i.id,
+              categoryId: i.category_id,
+              subcategoryId: i.subcategory_id || '',
+              name: i.name,
+              price: Number(i.price) || 0,
+              available: i.available !== false
+            }));
+          }
+          if (tablesRes.data && tablesRes.data.length > 0) {
+            appData.tables = tablesRes.data.map(t => ({
+              id: t.id,
+              label: t.label,
+              active: t.active !== false
+            }));
+          }
+          if (serversRes.data && serversRes.data.length > 0) {
+            appData.servers = serversRes.data.map(s => ({
+              id: s.id,
+              name: s.name,
+              accessCode: s.access_code,
+              active: s.active !== false
+            }));
+          }
+          if (assignRes.data && assignRes.data.length > 0) {
+            appData.assignments = assignRes.data.map(a => ({
+              serverId: a.server_id,
+              tableId: a.table_id
+            }));
+          }
+
+          saveLocalAppData();
+          return true;
+        } catch (err) {
+          console.error('Erreur chargement données serveur:', err);
+          return false;
+        }
+      },
+
+      async fetchOrders() {
+        const localOrders = loadLocalOrders();
+        if (!this.isConnected || !this.client) {
+          return localOrders;
+        }
+
+        try {
+          const { data: ordersData, error } = await this.client
+            .from('orders')
+            .select('*, order_items(*)')
+            .order('created_at', { ascending: false });
+
+          if (error) throw error;
+
+          const remoteOrders = (ordersData || []).map(o => {
+            const tbl = (appData.tables || []).find(t => t.id === o.table_id);
+            const assignedIds = (appData.assignments || [])
+              .filter(a => a.tableId === o.table_id)
+              .map(a => a.serverId);
+            return {
+              id: o.id,
+              tableId: o.table_id,
+              tableLabel: tbl ? tbl.label : 'Table',
+              assignedServerIds: assignedIds,
+              source: o.source || 'client',
+              status: o.status || 'envoyee',
+              note: o.note || '',
+              totalAmount: Number(o.total_amount) || 0,
+              items: (o.order_items || []).map(line => ({
+                menu_item_id: line.menu_item_id,
+                item_name: line.item_name,
+                unit_price: Number(line.unit_price) || 0,
+                quantity: Number(line.quantity) || 1
+              })),
+              createdAt: o.created_at || new Date().toISOString()
+            };
+          });
+
+          // Fusionne les commandes locales non encore présentes à distance pour éviter toute perte
+          const mergedMap = new Map();
+          remoteOrders.forEach(o => mergedMap.set(o.id, o));
+          localOrders.forEach(o => {
+            if (!mergedMap.has(o.id)) {
+              mergedMap.set(o.id, o);
+            }
+          });
+
+          const mergedList = Array.from(mergedMap.values()).sort((a, b) =>
+            new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+          );
+          saveLocalOrders(mergedList);
+          return mergedList;
+        } catch (err) {
+          console.error('Erreur lecture commandes Supabase, repli local:', err);
+          return localOrders;
+        }
+      },
+
+      async saveManualOrder(orderObj) {
+        const current = loadLocalOrders();
+        current.unshift(orderObj);
+        saveLocalOrders(current);
+
+        if (this.isConnected && this.client) {
+          try {
+            const { error: orderErr } = await this.client.from('orders').insert({
+              id: orderObj.id,
+              table_id: orderObj.tableId,
+              source: 'server',
+              status: orderObj.status,
+              note: orderObj.note || '',
+              total_amount: orderObj.totalAmount
+            });
+            if (orderErr) throw orderErr;
+
+            const rows = orderObj.items.map(line => ({
+              order_id: orderObj.id,
+              menu_item_id: line.menu_item_id || null,
+              item_name: line.item_name,
+              unit_price: line.unit_price,
+              quantity: line.quantity
+            }));
+            const { error: itemsErr } = await this.client.from('order_items').insert(rows);
+            if (itemsErr) throw itemsErr;
+          } catch (err) {
+            console.error('Synchro Supabase commande ignorée (sauvée localement):', err);
+          }
+        }
+      },
+
+      async updateExistingOrder(orderObj) {
+        const current = loadLocalOrders();
+        const idx = current.findIndex(o => o.id === orderObj.id);
+        if (idx !== -1) {
+          current[idx] = orderObj;
+        } else {
+          current.unshift(orderObj);
+        }
+        saveLocalOrders(current);
+
+        if (this.isConnected && this.client) {
+          try {
+            const { error: updErr } = await this.client
+              .from('orders')
+              .update({
+                table_id: orderObj.tableId,
+                status: orderObj.status,
+                note: orderObj.note || '',
+                total_amount: orderObj.totalAmount,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', orderObj.id);
+            if (updErr) throw updErr;
+
+            await this.client.from('order_items').delete().eq('order_id', orderObj.id);
+            const rows = orderObj.items.map(line => ({
+              order_id: orderObj.id,
+              menu_item_id: line.menu_item_id || null,
+              item_name: line.item_name,
+              unit_price: line.unit_price,
+              quantity: line.quantity
+            }));
+            if (rows.length > 0) {
+              await this.client.from('order_items').insert(rows);
+            }
+          } catch (err) {
+            console.error('Synchro modification Supabase ignorée (sauvée localement):', err);
+          }
+        }
+      }
+    };
+
+    let appData = loadLocalAppData();
+    let activeServer = null;
+    let allOrders = [];
+    let draftOrderItems = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      ServerConnector.init();
+      if (ServerConnector.isConnected) {
+        await ServerConnector.loadCatalogAndAssignments();
+      }
+      document.getElementById('header-restaurant-name').textContent = appData.settings.restaurantName || 'SAPHARI';
+      populateServerLoginSelect();
+
+      const savedServerId = sessionStorage.getItem(STORAGE_KEY_SERVER_SESSION);
+      if (savedServerId) {
+        const found = (appData.servers || []).find(s => s.id === savedServerId && s.active !== false);
+        if (found) {
+          await activateServerSession(found);
+        }
+      }
+
+      // Rafraîchissement périodique léger pour capter les nouvelles commandes clients
+      setInterval(async () => {
+        if (activeServer) {
+          allOrders = await ServerConnector.fetchOrders();
+          renderOrdersBoard();
+        }
+      }, 4000);
+    });
+
+    function loadLocalAppData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            settings: parsed.settings || DEFAULT_DATA.settings,
+            categories: (parsed.categories && parsed.categories.length > 0) ? parsed.categories : DEFAULT_DATA.categories,
+            subcategories: (parsed.subcategories && parsed.subcategories.length > 0) ? parsed.subcategories : DEFAULT_DATA.subcategories,
+            items: (parsed.items && parsed.items.length > 0) ? parsed.items : DEFAULT_DATA.items,
+            tables: (parsed.tables && parsed.tables.length > 0) ? parsed.tables : DEFAULT_DATA.tables,
+            servers: (parsed.servers && parsed.servers.length > 0) ? parsed.servers : DEFAULT_DATA.servers,
+            assignments: (parsed.assignments && parsed.assignments.length > 0) ? parsed.assignments : DEFAULT_DATA.assignments
+          };
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveLocalAppData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function loadLocalOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SHARED_ORDERS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalOrders(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY_SHARED_ORDERS, JSON.stringify(list));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function formatPrice(amount) {
+      return Number(amount || 0).toLocaleString('fr-FR') + ' FCFA';
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function populateServerLoginSelect() {
+      const select = document.getElementById('login-server-select');
+      const activeServers = (appData.servers || []).filter(s => s.active !== false);
+      select.innerHTML = activeServers.length === 0
+        ? `<option value="">Aucun serveur actif</option>`
+        : activeServers.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    }
+
+    async function handleServerLogin(e) {
+      e.preventDefault();
+      const serverId = document.getElementById('login-server-select').value;
+      const code = document.getElementById('login-server-code').value.trim();
+      const errorEl = document.getElementById('login-server-error');
+
+      const srv = (appData.servers || []).find(s => s.id === serverId && s.active !== false);
+      if (!srv || String(srv.accessCode) !== code) {
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+      sessionStorage.setItem(STORAGE_KEY_SERVER_SESSION, srv.id);
+      await activateServerSession(srv);
+    }
+
+    async function activateServerSession(srv) {
+      activeServer = srv;
+      document.getElementById('server-login-view').classList.add('hidden');
+      document.getElementById('server-dashboard-view').classList.remove('hidden');
+      document.getElementById('server-session-bar').classList.remove('hidden');
+      document.getElementById('server-session-bar').classList.add('flex');
+      document.getElementById('active-server-badge').textContent = `Serveur : ${srv.name}`;
+
+      renderAssignedTablesHeader();
+      allOrders = await ServerConnector.fetchOrders();
+      renderOrdersBoard();
+    }
+
+    function logoutServer() {
+      activeServer = null;
+      sessionStorage.removeItem(STORAGE_KEY_SERVER_SESSION);
+      document.getElementById('server-session-bar').classList.add('hidden');
+      document.getElementById('server-session-bar').classList.remove('flex');
+      document.getElementById('server-dashboard-view').classList.add('hidden');
+      document.getElementById('server-login-view').classList.remove('hidden');
+      document.getElementById('login-server-code').value = '';
+    }
+
+    function getAssignedTableIdsForActiveServer() {
+      if (!activeServer) return [];
+      return (appData.assignments || [])
+        .filter(a => a.serverId === activeServer.id)
+        .map(a => a.tableId);
+    }
+
+    function renderAssignedTablesHeader() {
+      const assignedIds = getAssignedTableIdsForActiveServer();
+      const includeAllTables = document.getElementById('toggle-all-tables-scope').checked;
+      const assignedTables = (appData.tables || []).filter(t => assignedIds.includes(t.id));
+      const selectableTables = includeAllTables
+        ? (appData.tables || []).filter(t => t.active !== false)
+        : assignedTables;
+
+      const chips = document.getElementById('assigned-tables-chips');
+      const filterSelect = document.getElementById('filter-order-table');
+
+      if (assignedTables.length === 0) {
+        chips.innerHTML = `<span class="text-xs italic text-neutral-500">Aucune table ne vous est encore assignée par le gérant.</span>`;
+      } else {
+        chips.innerHTML = assignedTables.map(t => `
+          <span class="px-3 py-1 rounded-full bg-slateboard text-amber font-display text-xs uppercase tracking-wider">
+            ${escapeHtml(t.label)}
+          </span>
+        `).join('');
+      }
+
+      const prevFilter = filterSelect.value || 'ALL';
+      filterSelect.innerHTML = `<option value="ALL">Toutes les tables de ma vue</option>` +
+        selectableTables.map(t => `<option value="${t.id}" ${t.id === prevFilter ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('');
+    }
+
+    async function refreshOrders() {
+      if (ServerConnector.isConnected) {
+        await ServerConnector.loadCatalogAndAssignments();
+      }
+      allOrders = await ServerConnector.fetchOrders();
+      renderAssignedTablesHeader();
+      renderOrdersBoard();
+      showToast('Commandes actualisées');
+    }
+
+    function renderOrdersBoard() {
+      renderAssignedTablesHeader();
+      const container = document.getElementById('orders-board-container');
+      const assignedIds = getAssignedTableIdsForActiveServer();
+      const includeAllTables = document.getElementById('toggle-all-tables-scope').checked;
+      const selectedTableFilter = document.getElementById('filter-order-table').value;
+      const selectedStatusFilter = document.getElementById('filter-order-status').value;
+
+      const filtered = allOrders.filter(ord => {
+        const isMyTable = assignedIds.includes(ord.tableId);
+        if (!includeAllTables && !isMyTable) return false;
+        if (selectedTableFilter !== 'ALL' && ord.tableId !== selectedTableFilter) return false;
+        if (selectedStatusFilter !== 'ALL' && ord.status !== selectedStatusFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl p-10 border border-slateboard/15 text-center space-y-2">
+            <p class="font-display text-2xl uppercase text-neutral-400">Aucune commande à afficher</p>
+            <p class="text-xs text-neutral-500">Cliquez sur "+ Saisir une commande" pour créer une commande en salle ou attendez une commande client.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ord => {
+        const st = STATUS_LABELS[ord.status] || STATUS_LABELS.envoyee;
+        const isMyTable = assignedIds.includes(ord.tableId);
+        const linesHtml = (ord.items || []).map(line => `
+          <li class="flex justify-between items-center py-1 border-b border-dashed border-slateboard/10 last:border-b-0 text-xs">
+            <span><strong class="text-terracotta">${line.quantity}×</strong> ${escapeHtml(line.item_name)}</span>
+            <span class="font-semibold text-slateboard">${formatPrice(line.unit_price * line.quantity)}</span>
+          </li>
+        `).join('');
+
+        return `
+          <article class="bg-white rounded-2xl p-5 border ${isMyTable ? 'border-slateboard/20' : 'border-dashed border-slateboard/20'} shadow-xs flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slateboard/10">
+                <div class="flex items-center gap-2">
+                  <span class="px-3 py-1 rounded-lg bg-slateboard text-amber font-display text-sm uppercase tracking-wider">
+                    ${escapeHtml(ord.tableLabel || 'Table')}
+                  </span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-chalk text-neutral-600">
+                    ${ord.source === 'server' ? 'Saisie serveur' : 'Client QR'}
+                  </span>
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${st.cls}">
+                  ${st.label}
+                </span>
+              </div>
+
+              <ul class="space-y-1">
+                ${linesHtml}
+              </ul>
+
+              ${ord.note ? `
+                <p class="text-xs italic text-neutral-600 bg-chalk px-3 py-2 rounded-xl">
+                  Note : "${escapeHtml(ord.note)}"
+                </p>
+              ` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-slateboard/10 flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider text-neutral-400 block">Total</span>
+                <span class="font-display text-xl font-bold text-slateboard">${formatPrice(ord.totalAmount)}</span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openEditOrderModal('${ord.id}')" class="px-4 py-2 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs hover:bg-charcoal transition cursor-pointer">
+                  Modifier
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // SAISIE MANUELLE & MODIFICATION DE COMMANDE PAR LE SERVEUR
+    // ---------------------------------------------------------------------
+    function populateEditorSelects(selectedTableId = '') {
+      const tableSelect = document.getElementById('editor-table-select');
+      const assignedIds = getAssignedTableIdsForActiveServer();
+      const tables = (appData.tables || []).filter(t => t.active !== false);
+
+      tableSelect.innerHTML = tables.map(t => {
+        const tag = assignedIds.includes(t.id) ? ' (Ma table)' : '';
+        return `<option value="${t.id}" ${t.id === selectedTableId ? 'selected' : ''}>${escapeHtml(t.label + tag)}</option>`;
+      }).join('');
+
+      const catSelect = document.getElementById('editor-category-select');
+      const categories = appData.categories || [];
+      catSelect.innerHTML = `<option value="ALL">Toutes les catégories</option>` +
+        categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+
+      populateEditorSubcategorySelect();
+      populateEditorItemsSelect();
+    }
+
+    function onEditorCategoryChange() {
+      populateEditorSubcategorySelect();
+      populateEditorItemsSelect();
+    }
+
+    function onEditorSubcategoryChange() {
+      populateEditorItemsSelect();
+    }
+
+    function populateEditorSubcategorySelect() {
+      const catId = document.getElementById('editor-category-select').value;
+      const subSelect = document.getElementById('editor-subcategory-select');
+      const subcats = (appData.subcategories || []).filter(s => catId === 'ALL' || s.categoryId === catId);
+
+      subSelect.innerHTML = `<option value="ALL">Toutes les sous-catégories</option>` +
+        subcats.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    }
+
+    function populateEditorItemsSelect() {
+      const catId = document.getElementById('editor-category-select').value;
+      const subId = document.getElementById('editor-subcategory-select').value;
+      const itemSelect = document.getElementById('editor-add-item-select');
+
+      const matchingItems = (appData.items || []).filter(i => {
+        if (i.available === false) return false;
+        if (catId !== 'ALL' && i.categoryId && i.categoryId !== catId) return false;
+        if (subId !== 'ALL' && i.subcategoryId !== subId) return false;
+        return true;
+      });
+
+      if (matchingItems.length === 0) {
+        itemSelect.innerHTML = `<option value="">Aucun article dans cette sélection</option>`;
+        return;
+      }
+
+      itemSelect.innerHTML = matchingItems.map(i =>
+        `<option value="${i.id}">${escapeHtml(i.name)} — ${formatPrice(i.price)}</option>`
+      ).join('');
+    }
+
+    function openManualOrderModal() {
+      const assignedIds = getAssignedTableIdsForActiveServer();
+      const activeTables = (appData.tables || []).filter(t => t.active !== false);
+      const defaultTableId = assignedIds[0] || (activeTables[0] && activeTables[0].id) || '';
+
+      document.getElementById('editor-modal-kicker').textContent = 'Saisie directe en salle';
+      document.getElementById('editor-modal-title').textContent = 'Nouvelle Commande Serveur';
+      document.getElementById('editing-order-id').value = '';
+      document.getElementById('editing-order-source').value = 'server';
+      document.getElementById('editor-status-select').value = 'envoyee';
+      document.getElementById('editor-note-input').value = '';
+      draftOrderItems = [];
+
+      populateEditorSelects(defaultTableId);
+      renderDraftItems();
+      openOrderEditorModal();
+    }
+
+    function openEditOrderModal(orderId) {
+      const ord = allOrders.find(o => o.id === orderId);
+      if (!ord) return;
+
+      document.getElementById('editor-modal-kicker').textContent = 'Modification de commande';
+      document.getElementById('editor-modal-title').textContent = `Modifier — ${ord.tableLabel || 'Commande'}`;
+      document.getElementById('editing-order-id').value = ord.id;
+      document.getElementById('editing-order-source').value = ord.source || 'client';
+      document.getElementById('editor-status-select').value = ord.status || 'envoyee';
+      document.getElementById('editor-note-input').value = ord.note || '';
+      draftOrderItems = (ord.items || []).map(line => ({ ...line }));
+
+      populateEditorSelects(ord.tableId);
+      renderDraftItems();
+      openOrderEditorModal();
+    }
+
+    function openOrderEditorModal() {
+      const modal = document.getElementById('order-editor-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderEditorModal() {
+      const modal = document.getElementById('order-editor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addMenuItemToEditorDraft() {
+      const itemId = document.getElementById('editor-add-item-select').value;
+      if (!itemId) {
+        showToast('Sélectionnez un article disponible');
+        return;
+      }
+      const menuItem = (appData.items || []).find(i => i.id === itemId);
+      if (!menuItem) return;
+
+      const existing = draftOrderItems.find(d => d.menu_item_id === menuItem.id || (!d.menu_item_id && d.item_name === menuItem.name));
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        draftOrderItems.push({
+          menu_item_id: menuItem.id,
+          item_name: menuItem.name,
+          unit_price: Number(menuItem.price) || 0,
+          quantity: 1
+        });
+      }
+      renderDraftItems();
+      showToast(`Ajouté : ${menuItem.name}`);
+    }
+
+    function updateDraftItemQty(index, delta) {
+      const line = draftOrderItems[index];
+      if (!line) return;
+      const next = line.quantity + delta;
+      if (next <= 0) {
+        draftOrderItems.splice(index, 1);
+      } else {
+        line.quantity = next;
+      }
+      renderDraftItems();
+    }
+
+    function renderDraftItems() {
+      const container = document.getElementById('editor-draft-items');
+      let total = 0;
+
+      if (draftOrderItems.length === 0) {
+        container.innerHTML = `<p class="text-xs italic text-neutral-400 py-3 text-center">Aucun article dans cette commande. Ajoutez-en un ci-dessus.</p>`;
+        document.getElementById('editor-draft-total').textContent = formatPrice(0);
+        return;
+      }
+
+      container.innerHTML = draftOrderItems.map((line, idx) => {
+        total += line.unit_price * line.quantity;
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-chalk border border-slateboard/15">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slateboard truncate">${escapeHtml(line.item_name)}</p>
+              <p class="text-xs text-neutral-500">${formatPrice(line.unit_price)} × ${line.quantity} = <strong class="text-slateboard">${formatPrice(line.unit_price * line.quantity)}</strong></p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-white border border-slateboard/20 rounded-full p-1 shrink-0">
+              <button type="button" onclick="updateDraftItemQty(${idx}, -1)" class="w-7 h-7 rounded-full hover:bg-chalk text-slateboard font-bold text-sm cursor-pointer">−</button>
+              <span class="min-w-[20px] text-center text-xs font-bold">${line.quantity}</span>
+              <button type="button" onclick="updateDraftItemQty(${idx}, 1)" class="w-7 h-7 rounded-full bg-terracotta text-white font-bold text-sm cursor-pointer">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('editor-draft-total').textContent = formatPrice(total);
+    }
+
+    async function saveOrderDraft() {
+      if (draftOrderItems.length === 0) {
+        showToast('Ajoutez au moins un article');
+        return;
+      }
+
+      const tableId = document.getElementById('editor-table-select').value;
+      const tbl = (appData.tables || []).find(t => t.id === tableId);
+      if (!tableId || !tbl) {
+        showToast('Sélectionnez une table valide');
+        return;
+      }
+
+      const saveBtn = document.getElementById('btn-save-order-draft');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Enregistrement...';
+
+      try {
+        const existingId = document.getElementById('editing-order-id').value;
+        const source = document.getElementById('editing-order-source').value || 'server';
+        const status = document.getElementById('editor-status-select').value;
+        const note = document.getElementById('editor-note-input').value.trim();
+        const totalAmount = draftOrderItems.reduce((sum, l) => sum + (l.unit_price * l.quantity), 0);
+        const assignedIds = (appData.assignments || []).filter(a => a.tableId === tableId).map(a => a.serverId);
+
+        if (existingId) {
+          const prevOrder = allOrders.find(o => o.id === existingId);
+          const updatedOrder = {
+            id: existingId,
+            tableId,
+            tableLabel: tbl.label,
+            assignedServerIds: assignedIds,
+            source,
+            status,
+            note,
+            totalAmount,
+            items: draftOrderItems.map(d => ({ ...d })),
+            createdAt: (prevOrder && prevOrder.createdAt) ? prevOrder.createdAt : new Date().toISOString()
+          };
+          await ServerConnector.updateExistingOrder(updatedOrder);
+          showToast('Commande modifiée');
+        } else {
+          const newOrder = {
+            id: (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('ord-' + Date.now()),
+            tableId,
+            tableLabel: tbl.label,
+            assignedServerIds: assignedIds,
+            source: 'server',
+            status,
+            note,
+            totalAmount,
+            items: draftOrderItems.map(d => ({ ...d })),
+            createdAt: new Date().toISOString()
+          };
+          await ServerConnector.saveManualOrder(newOrder);
+          showToast('Commande enregistrée');
+        }
+
+        allOrders = await ServerConnector.fetchOrders();
+        closeOrderEditorModal();
+        renderOrdersBoard();
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Enregistrer la commande';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
