@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAPHARI — Carte Bistrot & Gestion QR</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts : Oswald (Affiche condensée), Playfair Display (Éditorial), Caveat (Accent manuscrit), Plus Jakarta Sans (Lisibilité) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- QRCode.js pour générer un véritable QR Code téléchargeable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateboard: '#1E1F21',
+            charcoal: '#26282B',
+            chalk: '#F3F2EE',
+            paper: '#FFFFFF',
+            terracotta: {
+              DEFAULT: '#B85D3B',
+              dark: '#964729',
+              light: '#D47754',
+              soft: '#F7EBE6'
+            },
+            amber: {
+              DEFAULT: '#D49A42',
+              light: '#E6B76C',
+              dark: '#A87424'
+            }
+          },
+          fontFamily: {
+            display: ['"Oswald"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            script: ['"Caveat"', 'cursive'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F3F2EE;
+      color: #1E1F21;
+    }
+
+    /* Texture ardoise sombre subtile inspirée de la maquette */
+    .bg-slate-texture {
+      background-color: #1E1F21;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+        radial-gradient(rgba(212, 154, 66, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* Texture papier craie clair */
+    .bg-chalk-texture {
+      background-color: #F3F2EE;
+      background-image: radial-gradient(rgba(30, 31, 33, 0.045) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
+
+    /* Masquer les barres de défilement horizontales */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animation d'entrée du logo tampon : Zoom doux + surbrillance ambrée */
+    @keyframes stampZoomEntrance {
+      0% {
+        opacity: 0;
+        transform: scale(0.8) rotate(-4deg);
+        filter: drop-shadow(0 0 0px rgba(212, 154, 66, 0));
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.05) rotate(0deg);
+        filter: drop-shadow(0 0 24px rgba(212, 154, 66, 0.5));
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+        filter: drop-shadow(0 0 12px rgba(212, 154, 66, 0.25));
+      }
+    }
+
+    @keyframes shimmerSweep {
+      0% {
+        transform: translateX(-140%) skewX(-22deg);
+      }
+      100% {
+        transform: translateX(240%) skewX(-22deg);
+      }
+    }
+
+    @keyframes fadeUpSlow {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-stamp-zoom {
+      animation: stampZoomEntrance 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .shimmer-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.04) 35%,
+        rgba(212, 154, 66, 0.55) 50%,
+        rgba(255, 255, 255, 0.04) 65%,
+        transparent 100%
+      );
+      animation: shimmerSweep 2.2s ease-in-out 0.3s infinite;
+      pointer-events: none;
+    }
+
+    .animate-welcome-text {
+      animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+    }
+
+    .animate-welcome-cta {
+      animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+    }
+
+    /* Double anneau circulaire signature de la maquette Saphari */
+    .dish-ring-light {
+      padding: 4px;
+      border-radius: 9999px;
+      border: 1.5px solid #1E1F21;
+      box-shadow: inset 0 0 0 2px #F3F2EE, 0 8px 20px -6px rgba(0, 0, 0, 0.25);
+    }
+
+    .dish-ring-dark {
+      padding: 4px;
+      border-radius: 9999px;
+      border: 1.5px solid #F3F2EE;
+      box-shadow: inset 0 0 0 2px #1E1F21, 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Filets décoratifs encadrant les titres d'affiche */
+    .editorial-lines {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .editorial-lines::before,
+    .editorial-lines::after {
+      content: '';
+      height: 2px;
+      flex: 1;
+      max-width: 72px;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      opacity: 0.55;
+    }
+  </style>
+</head>
+<body class="bg-chalk-texture text-slateboard antialiased selection:bg-terracotta selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ÉCRAN D'ACCUEIL ANIMÉ (SCAN QR CODE) — TAMPON BISTROT SAPHARI      -->
+  <!-- ===================================================================== -->
+  <div id="splash-screen" class="fixed inset-0 z-50 bg-slate-texture text-white flex flex-col items-center justify-center p-5 transition-opacity duration-700">
+    <div class="w-full max-w-md border border-amber/35 rounded-2xl p-8 sm:p-10 flex flex-col items-center text-center relative overflow-hidden bg-charcoal/90 shadow-2xl">
+      
+      <!-- Filets d'angle style affiche -->
+      <div class="editorial-lines w-full text-amber text-xs font-display tracking-[0.3em] uppercase mb-2 animate-welcome-text">
+        Recettes Originales
+      </div>
+
+      <!-- Logo Tampon Circulaire avec zoom doux + surbrillance -->
+      <div id="splash-logo-wrapper" class="relative w-32 h-32 rounded-full border-2 border-amber bg-slateboard flex flex-col items-center justify-center my-4 overflow-hidden animate-stamp-zoom shimmer-overlay shadow-xl">
+        <div class="w-[114px] h-[114px] rounded-full border border-dashed border-chalk/50 flex flex-col items-center justify-center px-2">
+          <span class="text-[9px] uppercase tracking-[0.28em] text-amber font-semibold">Restaurant</span>
+          <span id="splash-stamp-name" class="font-display text-2xl font-bold tracking-wider text-white uppercase leading-tight mt-0.5">
+            SAPHARI
+          </span>
+          <span class="w-8 h-[1px] bg-terracotta my-1"></span>
+          <span class="text-[8px] uppercase tracking-[0.2em] text-neutral-300">Maison & Grill</span>
+        </div>
+      </div>
+
+      <!-- Titre Affiche -->
+      <h1 id="splash-restaurant-name" class="font-display text-4xl sm:text-5xl font-bold uppercase tracking-wider text-white mt-2 animate-welcome-text">
+        SAPHARI BISTROT
+      </h1>
+
+      <p id="splash-tagline" class="font-display text-xs uppercase tracking-[0.28em] text-amber mt-1.5 animate-welcome-text">
+        Burger • Sandwich • Grill • Boissons
+      </p>
+
+      <!-- Message de bienvenue -->
+      <p id="splash-welcome-msg" class="text-sm text-neutral-300 leading-relaxed max-w-xs mt-4 mb-7 animate-welcome-text">
+        Bienvenue à notre table ! Découvrez nos créations maison préparées à la minute avec des produits frais.
+      </p>
+
+      <!-- Bouton d'accès direct au menu -->
+      <button onclick="enterMenu()" class="animate-welcome-cta group inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-terracotta text-white font-display uppercase tracking-widest text-sm hover:bg-terracotta-light transition-all duration-300 shadow-lg shadow-terracotta/30 cursor-pointer">
+        <span>Ouvrir la carte</span>
+        <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+        </svg>
+      </button>
+
+      <div class="mt-5 flex items-center gap-1.5 opacity-60">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber animate-pulse"></span>
+        <span class="text-[10px] tracking-[0.25em] uppercase text-neutral-400">Ouverture automatique</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. EN-TÊTE ÉDITORIAL (STYLE AFFICHE MENU SAPHARI)                     -->
+  <!-- ===================================================================== -->
+  <header class="bg-slate-texture text-white border-b-2 border-amber/50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-6">
+      <!-- Barre utilitaire supérieure : Tampon + Bascule Client / Gérant -->
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <button onclick="replaySplash()" title="Revoir l'animation de bienvenue" class="flex items-center gap-3 text-left group cursor-pointer">
+          <div class="w-11 h-11 rounded-full border-2 border-amber bg-charcoal flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+            <span class="font-display text-xs font-bold tracking-wider text-amber uppercase">SPH</span>
+          </div>
+          <div>
+            <span id="header-restaurant-name" class="font-display text-xl sm:text-2xl font-bold uppercase tracking-wider text-white block leading-none">
+              SAPHARI
+            </span>
+            <span class="text-[10px] uppercase tracking-[0.25em] text-amber mt-1 block">
+              Revoir l'accueil
+            </span>
+          </div>
+        </button>
+
+        <!-- Bascule Vue Client / Espace Gérant -->
+        <div class="inline-flex rounded-full bg-charcoal p-1 border border-white/15">
+          <button id="btn-mode-client" onclick="switchMode('client')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-terracotta text-white shadow-xs">
+            Menu Client
+          </button>
+          <button id="btn-mode-admin" onclick="requestAdminAccess()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer text-neutral-300 hover:text-white">
+            Espace Gérant
+          </button>
+        </div>
+      </div>
+
+      <!-- Grand Titre Affiche "MENU" façon planche Saphari -->
+      <div id="hero-menu-banner" class="pt-6 pb-1 text-center">
+        <div class="editorial-lines text-amber text-xs font-display uppercase tracking-[0.35em] mb-1">
+          Carte & Suggestions
+        </div>
+        <h2 class="font-display text-5xl sm:text-6xl font-bold uppercase tracking-[0.12em] text-white leading-none">
+          MENU
+        </h2>
+        <div id="hero-categories-pipe" class="mt-3 pt-2.5 border-t border-b border-white/20 inline-block px-4 text-[11px] sm:text-xs font-display uppercase tracking-[0.22em] text-amber">
+          <!-- Injecté dynamiquement : BURGER | SANDWICH | BOISSONS | DESSERTS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. VUE CLIENT : BARRE CATÉGORIES STICKY + AFFICHAGE ALTERNÉ BISTROT   -->
+  <!-- ===================================================================== -->
+  <main id="client-view" class="pb-32">
+    <!-- Barre de catégories permanente (sticky en haut) -->
+    <nav aria-label="Catégories du menu" class="sticky top-0 z-30 bg-paper/95 backdrop-blur-md border-b border-slateboard/15 shadow-xs">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div id="category-nav-bar" class="flex items-center gap-2 py-3 overflow-x-auto no-scrollbar">
+          <!-- Injecté dynamiquement par JS -->
+        </div>
+      </div>
+    </nav>
+
+    <!-- Barre d'outils discrète : Indication du filtre + Recherche -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-terracotta"></span>
+        <p id="active-filter-subtitle" class="font-display text-sm uppercase tracking-[0.18em] text-slateboard font-semibold">
+          Toute la carte
+        </p>
+      </div>
+
+      <div class="relative">
+        <input
+          id="client-search-input"
+          type="text"
+          oninput="handleClientSearch(this.value)"
+          placeholder="Rechercher un plat, boisson..."
+          class="pl-8 pr-3 py-1.5 text-xs bg-white border border-slateboard/20 rounded-full focus:outline-none focus:border-terracotta w-48 sm:w-60 transition"
+        />
+        <svg class="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Conteneur principal du Menu (Sections alternées Clair / Ardoise Sombre + Encadrés Boissons) -->
+    <section id="menu-sections-container" class="max-w-5xl mx-auto px-4 sm:px-6 space-y-10 mt-4">
+      <!-- Injecté dynamiquement par JS -->
+    </section>
+
+    <!-- Pied de page éditorial façon maquette Saphari -->
+    <footer class="max-w-5xl mx-auto px-4 sm:px-6 mt-14">
+      <div class="bg-slate-texture text-white rounded-2xl p-6 sm:p-8 border border-amber/30 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div class="text-center sm:text-left space-y-1">
+          <p class="font-display text-xl uppercase tracking-[0.2em] text-white">
+            Commande à Table & Service Continu
+          </p>
+          <p id="footer-hours-text" class="text-xs uppercase tracking-[0.22em] text-amber">
+            Disponible 11h30 – 23h00 • Produits Frais du Jour
+          </p>
+          <p id="footer-phone-text" class="font-display text-2xl tracking-wider text-white pt-1">
+            +225 07 00 00 00 00
+          </p>
+        </div>
+
+        <!-- Tampon circulaire "Recettes Originales" -->
+        <div class="w-24 h-24 rounded-full border-2 border-amber flex flex-col items-center justify-center text-center p-2 shrink-0 bg-charcoal">
+          <span class="text-[8px] uppercase tracking-[0.22em] text-amber">Qualité</span>
+          <span class="font-display text-sm font-bold uppercase tracking-wider text-white leading-tight">100% Maison</span>
+          <span class="w-6 h-[1px] bg-terracotta my-1"></span>
+          <span class="text-[8px] uppercase tracking-widest text-neutral-300">Saphari</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 4. BARRE FLOTTANTE PERMANENTE DE COMMANDE CLIENT (EN BAS)             -->
+  <!-- ===================================================================== -->
+  <div id="floating-order-bar" class="fixed bottom-4 inset-x-0 z-30 px-4 transition-all duration-300 translate-y-28 opacity-0 pointer-events-none">
+    <div class="max-w-2xl mx-auto bg-slateboard text-white border-2 border-amber rounded-2xl px-4 py-3.5 shadow-2xl flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-11 h-11 rounded-xl bg-terracotta/25 border border-terracotta flex items-center justify-center shrink-0 relative">
+          <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <span id="order-badge-count" class="absolute -top-2 -right-2 min-w-[22px] h-5 px-1.5 rounded-full bg-terracotta text-white text-[11px] font-bold flex items-center justify-center border border-white">
+            0
+          </span>
+        </div>
+        <div class="truncate">
+          <p class="text-[10px] uppercase tracking-[0.22em] text-amber font-semibold">Votre sélection en cours</p>
+          <p id="order-bar-total" class="font-display text-xl tracking-wide text-white truncate">0 FCFA</p>
+        </div>
+      </div>
+
+      <button onclick="openOrderDrawer()" class="px-5 py-2.5 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs sm:text-sm hover:bg-terracotta-light transition shrink-0 cursor-pointer shadow-md">
+        Voir mes choix
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. TIROIR RÉCAPITULATIF DE LA COMMANDE CLIENT                         -->
+  <!-- ===================================================================== -->
+  <div id="order-drawer-backdrop" class="fixed inset-0 z-40 bg-slateboard/75 backdrop-blur-xs hidden transition-opacity" onclick="closeOrderDrawer()"></div>
+  <aside id="order-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-paper text-slateboard shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <!-- En-tête tiroir -->
+    <div class="px-6 py-5 bg-slate-texture text-white border-b-2 border-amber flex items-center justify-between">
+      <div>
+        <p class="text-[10px] uppercase tracking-[0.25em] text-amber font-semibold">Récapitulatif à table</p>
+        <h3 class="font-display text-2xl uppercase tracking-wider">Ma Liste de Commande</h3>
+      </div>
+      <button onclick="closeOrderDrawer()" class="w-9 h-9 rounded-full border border-white/20 flex items-center justify-center text-neutral-300 hover:text-amber hover:border-amber transition cursor-pointer">
+        ✕
+      </button>
+    </div>
+
+    <!-- Liste des articles choisis -->
+    <div id="order-drawer-items" class="flex-1 overflow-y-auto p-6 space-y-3 bg-chalk-texture">
+      <!-- Injecté dynamiquement -->
+    </div>
+
+    <!-- Pied de tiroir -->
+    <div class="p-6 bg-white border-t border-slateboard/15 space-y-4">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-1">
+          <label class="block text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-1">N° Table</label>
+          <input id="order-table-number" type="text" placeholder="Ex: T04" class="w-full px-3 py-2 text-sm bg-chalk border border-slateboard/20 rounded-xl focus:outline-none focus:border-terracotta" />
+        </div>
+        <div class="col-span-2">
+          <label class="block text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-1">Précision cuisine</label>
+          <input id="order-note" type="text" placeholder="Ex: Sans oignon, bien cuit..." class="w-full px-3 py-2 text-sm bg-chalk border border-slateboard/20 rounded-xl focus:outline-none focus:border-terracotta" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slateboard/15">
+        <span class="text-xs uppercase tracking-wider font-bold text-neutral-600">Total estimé</span>
+        <span id="order-drawer-total" class="font-display text-3xl font-bold text-slateboard">0 FCFA</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button onclick="clearOrder()" class="px-4 py-3 rounded-xl border border-slateboard/25 text-slateboard text-xs font-bold uppercase tracking-wider hover:bg-chalk transition cursor-pointer">
+          Vider la liste
+        </button>
+        <button onclick="confirmOrderForServer()" class="px-4 py-3 rounded-xl bg-terracotta text-white text-xs font-display uppercase tracking-widest hover:bg-terracotta-dark transition cursor-pointer shadow-md">
+          Présenter au serveur
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- 6. ESPACE GÉRANT (CATÉGORIES, SOUS-CATÉGORIES, PLATS & QR CODE)       -->
+  <!-- ===================================================================== -->
+  <section id="admin-view" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <!-- Bandeau titre Gérant -->
+    <div class="bg-slate-texture text-white rounded-2xl p-6 sm:p-8 border border-amber/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-[11px] uppercase tracking-[0.28em] text-amber font-semibold">Administration Bistrot</span>
+        <h2 class="font-display text-3xl uppercase tracking-wider mt-1">Gestion de la Carte & QR Code</h2>
+        <p class="text-xs sm:text-sm text-neutral-300 mt-1">
+          Configurez vos catégories, sous-catégories, photos circulaires et encadrés de boissons.
+        </p>
+      </div>
+      <button onclick="resetDemoData()" class="self-start sm:self-center px-4 py-2 rounded-xl border border-white/20 text-xs text-neutral-300 hover:text-amber hover:border-amber transition cursor-pointer">
+        Réinitialiser démo
+      </button>
+    </div>
+
+    <!-- Onglets internes de l'espace gérant -->
+    <div class="flex flex-wrap gap-2 border-b border-slateboard/15 pb-3">
+      <button onclick="switchAdminTab('items')" id="tab-admin-items" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-slateboard text-amber cursor-pointer">
+        1. Plats & Boissons
+      </button>
+      <button onclick="switchAdminTab('categories')" id="tab-admin-categories" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white text-slateboard border border-slateboard/20 cursor-pointer">
+        2. Catégories & Sous-catégories
+      </button>
+      <button onclick="switchAdminTab('qrcode')" id="tab-admin-qrcode" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white text-slateboard border border-slateboard/20 cursor-pointer">
+        3. QR Code & Infos Restaurant
+      </button>
+    </div>
+
+    <!-- ONGLET 1 : GESTION DES PLATS -->
+    <div id="admin-panel-items" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Formulaire Ajout / Édition Plat -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs h-fit">
+        <h3 id="item-form-title" class="font-display text-2xl uppercase tracking-wide mb-4">Ajouter un article</h3>
+        <form id="item-form" onsubmit="saveMenuItem(event)" class="space-y-4">
+          <input type="hidden" id="edit-item-id" value="" />
+
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">Nom de l'article *</label>
+            <input id="item-name" type="text" required placeholder="Ex: Dish Bacon Burger" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">Catégorie *</label>
+              <select id="item-category" required onchange="populateSubcategorySelect(this.value)" class="w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl bg-white focus:outline-none focus:border-terracotta">
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">Sous-catégorie</label>
+              <select id="item-subcategory" class="w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl bg-white focus:outline-none focus:border-terracotta">
+                <option value="">Aucune</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">Prix (FCFA) *</label>
+              <input id="item-price" type="number" min="0" step="100" required placeholder="4500" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-neutral-700 mb-1">Style d'affichage</label>
+              <select id="item-display-style" class="w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl bg-white focus:outline-none focus:border-terracotta">
+                <option value="featured">Visuel circulaire (Plat phare)</option>
+                <option value="compact">Liste éditoriale compacte</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">URL Photo (optionnel)</label>
+            <input id="item-image" type="url" placeholder="https://images.unsplash.com/..." class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">Description</label>
+            <textarea id="item-desc" rows="2" placeholder="Pain brioché toasté, bacon croustillant, cheddar affiné..." class="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta"></textarea>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-neutral-700 cursor-pointer">
+            <input id="item-available" type="checkbox" checked class="w-4 h-4 accent-terracotta rounded" />
+            <span>Article disponible aujourd'hui</span>
+          </label>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer">
+              Enregistrer l'article
+            </button>
+            <button type="button" id="btn-cancel-edit-item" onclick="resetItemForm()" class="hidden py-2.5 px-3 rounded-xl border border-neutral-300 text-xs text-neutral-700 hover:bg-neutral-50 cursor-pointer">
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste des plats existants -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-2xl uppercase tracking-wide">Articles au menu</h3>
+          <span id="admin-items-count" class="text-xs px-3 py-1 rounded-full bg-terracotta-soft text-terracotta-dark font-bold">0 articles</span>
+        </div>
+        <div id="admin-items-list" class="space-y-3 max-h-[600px] overflow-y-auto pr-1">
+          <!-- Injecté dynamiquement -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ONGLET 2 : CATÉGORIES & SOUS-CATÉGORIES -->
+    <div id="admin-panel-categories" class="hidden grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Gestion Catégories -->
+      <div class="bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-5">
+        <div>
+          <h3 class="font-display text-2xl uppercase tracking-wide">Catégories principales</h3>
+          <p class="text-xs text-neutral-500 mt-0.5">Affichées en permanence en haut de l'écran client.</p>
+        </div>
+
+        <form onsubmit="addCategory(event)" class="space-y-2.5">
+          <div class="flex gap-2">
+            <input id="new-category-name" type="text" required placeholder="Nom (ex: Burgers, Boissons Fraîches)" class="flex-1 px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs hover:bg-charcoal transition cursor-pointer">
+              Ajouter
+            </button>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-neutral-600 cursor-pointer">
+            <input id="new-category-boxed" type="checkbox" class="w-4 h-4 accent-terracotta rounded" />
+            <span>Afficher en <strong>encadré liste compacte</strong> (idéal pour Boissons & Suppléments)</span>
+          </label>
+        </form>
+
+        <div id="admin-categories-list" class="space-y-2.5">
+          <!-- Injecté dynamiquement -->
+        </div>
+      </div>
+
+      <!-- Gestion Sous-catégories -->
+      <div class="bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-5">
+        <div>
+          <h3 class="font-display text-2xl uppercase tracking-wide">Sous-catégories</h3>
+          <p class="text-xs text-neutral-500 mt-0.5">Subdivisent une catégorie (ex: Burgers Boeuf, Jus Pressés).</p>
+        </div>
+
+        <form onsubmit="addSubcategory(event)" class="space-y-2.5">
+          <select id="subcat-parent-select" required class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl bg-white focus:outline-none focus:border-terracotta">
+          </select>
+          <div class="flex gap-2">
+            <input id="new-subcategory-name" type="text" required placeholder="Nom de la sous-catégorie..." class="flex-1 px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs hover:bg-charcoal transition cursor-pointer">
+              Ajouter
+            </button>
+          </div>
+        </form>
+
+        <div id="admin-subcategories-list" class="space-y-2 max-h-80 overflow-y-auto">
+          <!-- Injecté dynamiquement -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ONGLET 3 : GÉNÉRATEUR DE QR CODE & PARAMÈTRES -->
+    <div id="admin-panel-qrcode" class="hidden grid-cols-1 md:grid-cols-12 gap-6">
+      <div class="md:col-span-6 bg-white rounded-2xl p-6 border border-slateboard/15 shadow-xs space-y-4 h-fit">
+        <h3 class="font-display text-2xl uppercase tracking-wide">Identité & Horaires</h3>
+        <p class="text-xs text-neutral-500">Personnalisez l'écran d'accueil QR et le pied de page du menu.</p>
+
+        <div>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">Nom du restaurant</label>
+          <input id="setting-restaurant-name" type="text" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">Message de bienvenue (écran QR)</label>
+          <textarea id="setting-welcome-msg" rows="2" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">Horaires de service</label>
+            <input id="setting-hours" type="text" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">Téléphone / Contact</label>
+            <input id="setting-phone" type="text" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">URL encodée dans le QR Code</label>
+          <input id="setting-qr-url" type="url" oninput="generateQRCode()" class="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+        </div>
+
+        <button onclick="saveRestaurantSettings()" class="w-full py-3 px-4 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer">
+          Enregistrer les paramètres
+        </button>
+      </div>
+
+      <!-- Carte QR Code prêt à imprimer -->
+      <div class="md:col-span-6 bg-slate-texture text-white rounded-2xl p-8 border-2 border-amber/50 flex flex-col items-center text-center shadow-xl">
+        <span class="text-[10px] uppercase tracking-[0.3em] text-amber mb-2 font-semibold">Chevalet de Table</span>
+        <h4 id="qr-preview-title" class="font-display text-3xl uppercase tracking-wider mb-1">SAPHARI</h4>
+        <p class="text-xs text-neutral-300 mb-6">Scannez le code pour ouvrir notre carte</p>
+
+        <div class="p-4 bg-white rounded-2xl border-2 border-amber shadow-lg mb-6">
+          <div id="qrcode-container" class="flex items-center justify-center"></div>
+        </div>
+
+        <button onclick="downloadQRCode()" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-light transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+          </svg>
+          <span>Télécharger le QR Code (PNG)</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MODALE DE NOTIFICATION / VALIDATION (SANS ALERT())                 -->
+  <!-- ===================================================================== -->
+  <div id="custom-modal" class="fixed inset-0 z-50 bg-slateboard/80 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 border-2 border-amber shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-neutral-100 pb-3">
+        <h4 id="modal-title" class="font-display text-2xl uppercase tracking-wide text-slateboard">Information</h4>
+        <button onclick="closeCustomModal()" class="text-neutral-400 hover:text-slateboard cursor-pointer">✕</button>
+      </div>
+      <div id="modal-body" class="text-sm text-neutral-700 leading-relaxed"></div>
+      <div id="modal-actions" class="flex justify-end gap-2 pt-2">
+        <button onclick="closeCustomModal()" class="px-5 py-2.5 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs cursor-pointer">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast discret en haut -->
+  <div id="toast-notification" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slateboard text-white border border-amber px-5 py-2.5 rounded-full text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+    Action effectuée
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. LOGIQUE JAVASCRIPT COMPLÈTE                                        -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY_DATA = 'saphari_bistrot_menu_v3';
+    const STORAGE_KEY_ORDER = 'saphari_bistrot_order_v3';
+
+    // Jeu de données complet et riche dans le style Bistrot Éditorial Saphari
+    const DEFAULT_DATA = {
+      settings: {
+        restaurantName: 'SAPHARI',
+        welcomeMessage: 'Bienvenue à notre table ! Découvrez nos créations matinales, burgers gourmets, tourtes maison et boissons fraîches pressées.',
+        hours: 'Disponible 08h00 – 23h00 • Service Continu',
+        phone: '+225 07 00 00 00 00',
+        qrUrl: window.location.href.split('#')[0]
+      },
+      categories: [
+        { id: 'cat-breakfast', name: 'Petit-Déjeuner & Brunch', boxed: false },
+        { id: 'cat-burgers', name: 'Burgers & Sandwichs', boxed: false },
+        { id: 'cat-plats', name: 'Plats & Tartes Salées', boxed: false },
+        { id: 'cat-boissons', name: 'Boissons & Cafés', boxed: true },
+        { id: 'cat-desserts', name: 'Desserts & Douceurs', boxed: false }
+      ],
+      subcategories: [
+        // Petit-Déjeuner & Brunch
+        { id: 'sub-oeufs', categoryId: 'cat-breakfast', name: 'Œufs & Tartines' },
+        { id: 'sub-matinales', categoryId: 'cat-breakfast', name: 'Douceurs Matinales' },
+        // Burgers & Sandwichs
+        { id: 'sub-burgers-sig', categoryId: 'cat-burgers', name: 'Burgers Signatures' },
+        { id: 'sub-sandwichs', categoryId: 'cat-burgers', name: 'Sandwichs Gourmets' },
+        // Plats & Tartes Salées
+        { id: 'sub-tourtes', categoryId: 'cat-plats', name: 'Tourtes & Quiches' },
+        { id: 'sub-assiettes', categoryId: 'cat-plats', name: 'Assiettes Signatures' },
+        // Boissons & Cafés
+        { id: 'sub-jus', categoryId: 'cat-boissons', name: 'Jus & Rafraîchissements' },
+        { id: 'sub-cafes', categoryId: 'cat-boissons', name: 'Cafés & Infusions' },
+        // Desserts & Douceurs
+        { id: 'sub-patisseries', categoryId: 'cat-desserts', name: 'Pâtisseries Maison' },
+        { id: 'sub-glaces', categoryId: 'cat-desserts', name: 'Coupes Glacées' }
+      ],
+      items: [
+        // =================================================================
+        // 1. PETIT-DÉJEUNER & BRUNCH
+        // =================================================================
+        {
+          id: 'item-bf-1',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-oeufs',
+          name: 'Red Pepper Crispy Egg',
+          description: 'Poivrons rouges rôtis au four, œuf fermier croustillant, feta émiettée et huile d’olive vierge extra.',
+          price: 4000,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bf-2',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-oeufs',
+          name: 'Pesto Baked Eggs',
+          description: 'Pain complet toasté, avocat crémeux, œufs mollets bio au cœur coulant, pesto basilic maison et graines torréfiées.',
+          price: 4500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1525351484163-7529414342d8?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bf-3',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-oeufs',
+          name: 'Œufs Bénédicte Saumon Fumé',
+          description: 'Muffin anglais grillé, tranches de saumon fumé artisanal, deux œufs pochés et sauce hollandaise citronnée.',
+          price: 5500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1608039829572-78524f79c4c7?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bf-4',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-oeufs',
+          name: 'Tartine Avocat & Feta Rôtie',
+          description: 'Pain au levain grillé, écrasé d’avocat au citron vert, feta rôtie au miel, grenades fraîches et dukkah.',
+          price: 4200,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-bf-5',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-oeufs',
+          name: 'Shakshuka Épicée Maison',
+          description: 'Mijoté de tomates concassées, poivrons doux, cumin et paprika fumé, deux œufs pochés et pain pita chaud.',
+          price: 4800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-bf-6',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-oeufs',
+          name: 'Omelette Forestière aux Truffes',
+          description: 'Trois œufs bio battus minute, poêlée de champignons des bois, crème légère parfumée à la truffe noire et ciboulette.',
+          price: 5200,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        // Douceurs Matinales
+        {
+          id: 'item-bf-7',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-matinales',
+          name: 'Spinach Bread Pudding',
+          description: 'Brioche moelleuse dorée au four, épinards frais tombés au beurre, ricotta crémeuse et éclats de noix.',
+          price: 4000,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bf-8',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-matinales',
+          name: 'Pancakes Sirop d’Érable & Fruits Rouges',
+          description: 'Pile de trois pancakes aériens, sirop d’érable pur, myrtilles, framboises fraîches et chantilly vanillée.',
+          price: 4200,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bf-9',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-matinales',
+          name: 'Pain Perdu Brioché Caramel Beurre Salé',
+          description: 'Tranche épaisse de brioche maison caramélisée à la poêle, coulis de caramel au beurre salé et amandes effilées.',
+          price: 3800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-bf-10',
+          categoryId: 'cat-breakfast',
+          subcategoryId: 'sub-matinales',
+          name: 'Granola Maison & Yaourt Grec',
+          description: 'Avoine torréfiée au miel d’acacia et noisettes, yaourt grec onctueux, bananes caramélisées et fruits de saison.',
+          price: 3500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+
+        // =================================================================
+        // 2. BURGERS & SANDWICHS
+        // =================================================================
+        {
+          id: 'item-bg-1',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-burgers-sig',
+          name: 'Dish Bacon Burger',
+          description: 'Pain brioché artisanal, steak haché façon bouchère, double bacon fumé croustillant, cheddar affiné et sauce secrète Saphari.',
+          price: 5500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bg-2',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-burgers-sig',
+          name: 'Salmon Burger',
+          description: 'Pavé de saumon frais snacké, avocat tranché, jeunes pousses d’épinards et crème citronnée aux herbes fines.',
+          price: 6500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bg-3',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-burgers-sig',
+          name: 'Double Smash Bœuf & Cheddar Affiné',
+          description: 'Deux steaks smashés croustillants sur les bords, double cheddar fondant, oignons caramélisés et pickles maison.',
+          price: 6000,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bg-4',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-burgers-sig',
+          name: 'Crispy Chicken Burger Épicé',
+          description: 'Suprême de poulet mariné au babeurre et pané croustillant, coleslaw croquant et mayonnaise fumée au chipotle.',
+          price: 5200,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-bg-5',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-burgers-sig',
+          name: 'Burger Végétarien Halloumi Grillé',
+          description: 'Tranches de fromage halloumi dorées à la plancha, poivrons confits, roquette fraîche et pesto de tomates séchées.',
+          price: 5000,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        // Sandwichs Gourmets
+        {
+          id: 'item-bg-6',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-sandwichs',
+          name: 'Mushroom Sandwich',
+          description: 'Pain de campagne grillé, poêlée de champignons forestiers à l’ail doux, fromage fondant et roquette poivrée.',
+          price: 4500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-bg-7',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-sandwichs',
+          name: 'Club Sandwich Poulet Rôti & Bacon',
+          description: 'Trois étages de pain toasté, filet de poulet rôti aux herbes, bacon grillé, œuf dur, tomate et mayonnaise maison.',
+          price: 4800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-bg-8',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-sandwichs',
+          name: 'Focaccia Pastrami & Cornichons Maison',
+          description: 'Focaccia tiède au romarin, fines tranches de pastrami de bœuf épicé, emmental fondant et moutarde à l’ancienne.',
+          price: 5200,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-bg-9',
+          categoryId: 'cat-burgers',
+          subcategoryId: 'sub-sandwichs',
+          name: 'Ciabatta Thon Mi-Cuit & Câpres',
+          description: 'Pain ciabatta croustillant, thon blanc relevé au citron confit, câpres fines, olives noires et jeunes pousses.',
+          price: 4600,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+
+        // =================================================================
+        // 3. PLATS & TARTES SALÉES
+        // =================================================================
+        {
+          id: 'item-pl-1',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-tourtes',
+          name: 'Arugula Crispy Pie',
+          description: 'Pâte feuilletée dorée au beurre frais, garniture crémeuse aux herbes, copeaux de parmesan et roquette fraîche.',
+          price: 4800,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-pl-2',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-tourtes',
+          name: 'Tourte Poulet & Champignons des Bois',
+          description: 'Feuilletage croustillant garni d’effiloché de volaille fermière, champignons sautés et sauce veloutée à l’estragon.',
+          price: 5500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-pl-3',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-tourtes',
+          name: 'Quiche Lorraine Revisitée',
+          description: 'Pâte brisée maison, lardons fumés dorés, appareil crémeux aux œufs fermiers, comté affiné et mesclun.',
+          price: 4500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-pl-4',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-tourtes',
+          name: 'Tarte Fine Tomates Rôties & Chèvre',
+          description: 'Pâte fine croustillante, moutarde douce, tomates cerises confites au thym, bûche de chèvre et filet de miel.',
+          price: 4600,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        // Assiettes Signatures
+        {
+          id: 'item-pl-5',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-assiettes',
+          name: 'Suprême de Volaille Rôti & Jus Corsé',
+          description: 'Suprême de poulet fermier rôti sur peau, purée de pommes de terre maison au beurre noisette et jus réduit au thym.',
+          price: 7500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-pl-6',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-assiettes',
+          name: 'Pavé de Saumon Grillé & Légumes Croquants',
+          description: 'Cœur de filet de saumon snacké à la plancha, poêlée de légumes de saison glacés et émulsion vierge citronnée.',
+          price: 8500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-pl-7',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-assiettes',
+          name: 'Risotto Crémeux aux Cèpes',
+          description: 'Riz Carnaroli cuit lentement au bouillon parfumé, cèpes poêlés à l’ail doux, parmesan Reggiano 24 mois et persil plat.',
+          price: 7000,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-pl-8',
+          categoryId: 'cat-plats',
+          subcategoryId: 'sub-assiettes',
+          name: 'Filet de Bœuf Grillé Sauce Poivre',
+          description: 'Pièce de bœuf tendre grillée selon votre cuisson, pommes grenailles rôties au romarin et sauce crémeuse au poivre concassé.',
+          price: 9500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+
+        // =================================================================
+        // 4. BOISSONS & CAFÉS (ENCADRÉ COMPACT STYLE SAPHARI)
+        // =================================================================
+        {
+          id: 'item-dr-1',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Whip Limeade',
+          description: 'Citron vert pressé minute, menthe fraîche et sirop de canne.',
+          price: 2000,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-2',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Glow Water',
+          description: 'Eau infusée concombre frais, citron jaune, basilic et aloe vera.',
+          price: 1800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-3',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Frosted Punch',
+          description: 'Mélange glacé d’ananas rôti, hibiscus et citronnelle.',
+          price: 2500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-4',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Mango Flash',
+          description: 'Purée de mangue fraîche, fruit de la passion et touche de gingembre.',
+          price: 2500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-5',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Purple Punch',
+          description: 'Fruits rouges mixés, raisin noir, jus de pomme frais et glace pilée.',
+          price: 2500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-6',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Lime Zinger',
+          description: 'Citron vert pétillant, gingembre doux et zeste d’orange.',
+          price: 2200,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-7',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Bissap Maison Menthe Fraîche',
+          description: 'Infusion de fleurs d’hibiscus, feuilles de menthe fraîche et vanille.',
+          price: 1500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-8',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Gingembre Pressé Citron Vert',
+          description: 'Gingembre frais pressé, ananas doux et filet de citron vert.',
+          price: 1500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-9',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-jus',
+          name: 'Limonade Artisanale Romarin',
+          description: 'Citrons pressés, eau pétillante fine et brin de romarin frais.',
+          price: 2000,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        // Cafés & Infusions
+        {
+          id: 'item-dr-10',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-cafes',
+          name: 'Milk Latte',
+          description: 'Expresso arabica corsé, lait onctueux chaud ou glacé.',
+          price: 2500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-11',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-cafes',
+          name: 'Espresso Double Origine',
+          description: 'Café 100% arabica torréfié avec notes de cacao et noisette.',
+          price: 1500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-12',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-cafes',
+          name: 'Cappuccino Crémeux',
+          description: 'Espresso intense, mousse de lait veloutée et voile de cacao pur.',
+          price: 2200,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-13',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-cafes',
+          name: 'Flat White',
+          description: 'Double ristretto surmonté d’une micro-mousse de lait soyeuse.',
+          price: 2400,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-14',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-cafes',
+          name: 'Thé Glacé Pêche & Hibiscus',
+          description: 'Thé noir infusé à froid, purée de pêche blanche et fleur d’hibiscus.',
+          price: 2000,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-dr-15',
+          categoryId: 'cat-boissons',
+          subcategoryId: 'sub-cafes',
+          name: 'Infusion Verveine & Miel',
+          description: 'Feuilles entières de verveine odorante et touche de miel de fleurs.',
+          price: 1800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+
+        // =================================================================
+        // 5. DESSERTS & DOUCEURS
+        // =================================================================
+        {
+          id: 'item-ds-1',
+          categoryId: 'cat-desserts',
+          subcategoryId: 'sub-patisseries',
+          name: 'Fondant au Chocolat Noir 70%',
+          description: 'Cœur coulant intense au chocolat noir de Côte d’Ivoire, éclats de noisettes torréfiées et crème anglaise.',
+          price: 4000,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-ds-2',
+          categoryId: 'cat-desserts',
+          subcategoryId: 'sub-patisseries',
+          name: 'Tartelette Citron Meringuée',
+          description: 'Pâte sablée croustillante, crème acidulée au citron jaune frais et meringue italienne légèrement brûlée.',
+          price: 3500,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-ds-3',
+          categoryId: 'cat-desserts',
+          subcategoryId: 'sub-patisseries',
+          name: 'Cheesecake Vanille & Coulis Fruits Rouges',
+          description: 'Base biscuitée spéculos, appareil crémeux à la vanille Bourbon et coulis maison de fraises et framboises.',
+          price: 3800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        {
+          id: 'item-ds-4',
+          categoryId: 'cat-desserts',
+          subcategoryId: 'sub-patisseries',
+          name: 'Tiramisu Classique au Café',
+          description: 'Biscuits cuillère imbibés d’expresso corsé, crème mascarpone aérienne et cacao amer saupoudré minute.',
+          price: 3800,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        },
+        // Coupes Glacées
+        {
+          id: 'item-ds-5',
+          categoryId: 'cat-desserts',
+          subcategoryId: 'sub-glaces',
+          name: 'Coupe Saphari Caramel & Noix de Pécan',
+          description: 'Glace vanille artisanale et caramel beurre salé, noix de pécan caramélisées, chantilly maison et tuile dentelle.',
+          price: 4200,
+          displayStyle: 'featured',
+          imageUrl: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80',
+          available: true
+        },
+        {
+          id: 'item-ds-6',
+          categoryId: 'cat-desserts',
+          subcategoryId: 'sub-glaces',
+          name: 'Sorbet Mangue & Passion',
+          description: 'Deux boules de sorbet plein fruit mangue et passion, brunoise d’ananas frais et feuilles de menthe.',
+          price: 3500,
+          displayStyle: 'compact',
+          imageUrl: '',
+          available: true
+        }
+      ]
+    };
+
+    // Fallback visuel SVG élégant si un plat phare n'a pas d'image ou si le lien échoue
+    const FALLBACK_DISH_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+        <rect width="240" height="240" fill="#26282B"/>
+        <circle cx="120" cy="120" r="95" fill="none" stroke="#D49A42" stroke-width="2" stroke-dasharray="6 4"/>
+        <circle cx="120" cy="120" r="68" fill="#B85D3B" opacity="0.22"/>
+        <text x="120" y="114" text-anchor="middle" fill="#D49A42" font-family="sans-serif" font-size="13" font-weight="bold" letter-spacing="3">SAPHARI</text>
+        <text x="120" y="134" text-anchor="middle" fill="#F3F2EE" font-family="sans-serif" font-size="10" letter-spacing="2">CHEF SELECTION</text>
+      </svg>
+    `);
+
+    let appData = loadAppData();
+    let clientOrder = loadClientOrder();
+    let selectedCategoryFilter = 'ALL';
+    let clientSearchQuery = '';
+    let splashTimeout = null;
+    let isAdminUnlocked = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyRestaurantIdentity();
+      renderClientView();
+      updateOrderUI();
+      startSplashTimer();
+    });
+
+    function loadAppData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error(e);
+      }
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(DEFAULT_DATA));
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveAppData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function loadClientOrder() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ORDER);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveClientOrder() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(clientOrder));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function formatPrice(amount) {
+      return Number(amount).toLocaleString('fr-FR') + ' FCFA';
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // ---------------------------------------------------------------------
+    // 1. ANIMATION D'ACCUEIL (TAMPON ZOOM + SURBRILLANCE)
+    // ---------------------------------------------------------------------
+    function startSplashTimer() {
+      clearTimeout(splashTimeout);
+      splashTimeout = setTimeout(() => {
+        enterMenu();
+      }, 3200);
+    }
+
+    function enterMenu() {
+      clearTimeout(splashTimeout);
+      const splash = document.getElementById('splash-screen');
+      splash.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        splash.classList.add('hidden');
+      }, 650);
+    }
+
+    function replaySplash() {
+      const splash = document.getElementById('splash-screen');
+      const logo = document.getElementById('splash-logo-wrapper');
+      splash.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+
+      logo.classList.remove('animate-stamp-zoom');
+      void logo.offsetWidth;
+      logo.classList.add('animate-stamp-zoom');
+
+      startSplashTimer();
+    }
+
+    function applyRestaurantIdentity() {
+      const name = appData.settings.restaurantName || 'SAPHARI';
+      const msg = appData.settings.welcomeMessage || 'Bienvenue à notre table !';
+      const hours = appData.settings.hours || 'Service continu';
+      const phone = appData.settings.phone || '';
+
+      document.getElementById('splash-stamp-name').textContent = name;
+      document.getElementById('splash-restaurant-name').textContent = name + ' BISTROT';
+      document.getElementById('header-restaurant-name').textContent = name;
+      document.getElementById('splash-welcome-msg').textContent = msg;
+      document.getElementById('footer-hours-text').textContent = hours;
+      document.getElementById('footer-phone-text').textContent = phone;
+      document.getElementById('qr-preview-title').textContent = name;
+
+      const pipeCategories = appData.categories.map(c => escapeHtml(c.name)).join(' &nbsp;|&nbsp; ');
+      document.getElementById('hero-categories-pipe').innerHTML = pipeCategories || 'CARTE DU JOUR';
+      document.getElementById('splash-tagline').innerHTML = appData.categories.map(c => escapeHtml(c.name)).join(' • ');
+    }
+
+    // ---------------------------------------------------------------------
+    // 2. RENDU DU MENU CLIENT STYLE SAPHARI (ALTERNANCE CLAIR / ARDOISE SOMBRE)
+    // ---------------------------------------------------------------------
+    function renderClientView() {
+      renderCategoryNavBar();
+      renderMenuSections();
+    }
+
+    function renderCategoryNavBar() {
+      const nav = document.getElementById('category-nav-bar');
+      const isAll = selectedCategoryFilter === 'ALL';
+
+      let html = `
+        <button
+          onclick="selectCategoryFilter('ALL')"
+          class="px-4 py-2 rounded-full font-display uppercase tracking-wider text-xs whitespace-nowrap transition-all cursor-pointer border ${
+            isAll
+              ? 'bg-slateboard text-amber border-slateboard shadow-xs'
+              : 'bg-chalk text-slateboard border-slateboard/20 hover:border-terracotta'
+          }">
+          Tout le menu
+        </button>
+      `;
+
+      appData.categories.forEach(cat => {
+        const active = selectedCategoryFilter === cat.id;
+        html += `
+          <button
+            onclick="selectCategoryFilter('${cat.id}')"
+            class="px-4 py-2 rounded-full font-display uppercase tracking-wider text-xs whitespace-nowrap transition-all cursor-pointer border ${
+              active
+                ? 'bg-terracotta text-white border-terracotta shadow-xs'
+                : 'bg-white text-slateboard border-slateboard/20 hover:border-terracotta'
+            }">
+            ${escapeHtml(cat.name)}
+          </button>
+        `;
+      });
+
+      nav.innerHTML = html;
+    }
+
+    function selectCategoryFilter(categoryId) {
+      selectedCategoryFilter = categoryId;
+      const subtitle = document.getElementById('active-filter-subtitle');
+      if (categoryId === 'ALL') {
+        subtitle.textContent = 'Toute la carte';
+      } else {
+        const cat = appData.categories.find(c => c.id === categoryId);
+        subtitle.textContent = cat ? `Catégorie : ${cat.name}` : 'Sélection';
+      }
+      renderClientView();
+    }
+
+    function handleClientSearch(query) {
+      clientSearchQuery = query.trim().toLowerCase();
+      renderMenuSections();
+    }
+
+    function renderMenuSections() {
+      const container = document.getElementById('menu-sections-container');
+
+      const categoriesToDisplay = selectedCategoryFilter === 'ALL'
+        ? appData.categories
+        : appData.categories.filter(c => c.id === selectedCategoryFilter);
+
+      let html = '';
+      let totalVisibleItems = 0;
+
+      categoriesToDisplay.forEach((category, index) => {
+        let categoryItems = appData.items.filter(item => item.categoryId === category.id);
+
+        if (clientSearchQuery) {
+          categoryItems = categoryItems.filter(item =>
+            item.name.toLowerCase().includes(clientSearchQuery) ||
+            (item.description && item.description.toLowerCase().includes(clientSearchQuery))
+          );
+        }
+
+        if (categoryItems.length === 0) return;
+        totalVisibleItems += categoryItems.length;
+
+        // Alternance visuelle entre section papier clair et panneau ardoise sombre comme sur les planches Saphari
+        const isDarkPanel = index % 2 === 1;
+        const panelClasses = isDarkPanel
+          ? 'bg-slate-texture text-white border border-amber/30 shadow-xl'
+          : 'bg-paper text-slateboard border border-slateboard/15 shadow-sm';
+
+        html += `
+          <div class="rounded-3xl p-6 sm:p-8 ${panelClasses} space-y-6">
+            <!-- En-tête éditorial de la catégorie -->
+            <div class="text-center space-y-1.5 pb-4 border-b ${isDarkPanel ? 'border-white/15' : 'border-slateboard/15'}">
+              <div class="editorial-lines ${isDarkPanel ? 'text-amber' : 'text-terracotta'} text-xs font-display uppercase tracking-[0.3em]">
+                ${category.boxed ? 'Sélection Rafraîchissante' : 'Spécialités Maison'}
+              </div>
+              <h2 class="font-display text-3xl sm:text-4xl font-bold uppercase tracking-[0.08em] ${isDarkPanel ? 'text-white' : 'text-slateboard'}">
+                ${escapeHtml(category.name)}
+              </h2>
+            </div>
+        `;
+
+        // Mode Encadré Compact (comme le tableau de boissons Whip Limeade / Mango Flash de la maquette)
+        if (category.boxed) {
+          html += renderBoxedCategoryContent(category, categoryItems, isDarkPanel);
+        } else {
+          // Mode Standard avec visuels circulaires à double anneau + liste éditoriale
+          html += renderStandardCategoryContent(category, categoryItems, isDarkPanel);
+        }
+
+        html += `</div>`;
+      });
+
+      if (totalVisibleItems === 0) {
+        html = `
+          <div class="bg-white rounded-2xl border border-slateboard/15 p-12 text-center space-y-3">
+            <p class="font-display text-2xl uppercase tracking-wide text-slateboard">Aucun article trouvé</p>
+            <p class="text-xs text-neutral-500">Essayez une autre catégorie ou effacez votre recherche.</p>
+            <button onclick="selectedCategoryFilter='ALL'; clientSearchQuery=''; document.getElementById('client-search-input').value=''; renderClientView();" class="mt-2 px-5 py-2 rounded-full bg-terracotta text-white font-display uppercase tracking-wider text-xs cursor-pointer">
+              Afficher toute la carte
+            </button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function renderStandardCategoryContent(category, categoryItems, isDarkPanel) {
+      let html = '';
+      const subcats = appData.subcategories.filter(s => s.categoryId === category.id);
+      const itemsWithoutSubcat = categoryItems.filter(i => !i.subcategoryId || !subcats.some(s => s.id === i.subcategoryId));
+
+      if (itemsWithoutSubcat.length > 0) {
+        html += renderItemsGrid(itemsWithoutSubcat, isDarkPanel);
+      }
+
+      subcats.forEach(sub => {
+        const subItems = categoryItems.filter(i => i.subcategoryId === sub.id);
+        if (subItems.length === 0) return;
+
+        html += `
+          <div class="space-y-4 pt-2">
+            <div class="flex items-center gap-3">
+              <span class="font-script text-2xl sm:text-3xl ${isDarkPanel ? 'text-amber' : 'text-terracotta'}">
+                ${escapeHtml(sub.name)}
+              </span>
+              <div class="flex-1 h-[1px] ${isDarkPanel ? 'bg-white/15' : 'bg-slateboard/15'}"></div>
+            </div>
+            ${renderItemsGrid(subItems, isDarkPanel)}
+          </div>
+        `;
+      });
+
+      return html;
+    }
+
+    function renderItemsGrid(items, isDarkPanel) {
+      const featuredItems = items.filter(i => i.displayStyle !== 'compact');
+      const compactItems = items.filter(i => i.displayStyle === 'compact');
+      let html = '';
+
+      // 1. Plats phares avec photo circulaire entourée du double anneau
+      if (featuredItems.length > 0) {
+        html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-5">`;
+        featuredItems.forEach(item => {
+          html += renderFeaturedCircularCard(item, isDarkPanel);
+        });
+        html += `</div>`;
+      }
+
+      // 2. Plats en colonnes éditoriales avec filet sous le nom et prix aligné à droite
+      if (compactItems.length > 0) {
+        html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 ${featuredItems.length > 0 ? 'pt-3' : ''}">`;
+        compactItems.forEach(item => {
+          html += renderCompactEditorialRow(item, isDarkPanel);
+        });
+        html += `</div>`;
+      }
+
+      return html;
+    }
+
+    function renderFeaturedCircularCard(item, isDarkPanel) {
+      const qty = clientOrder[item.id] || 0;
+      const isSelected = qty > 0;
+      const imgSrc = item.imageUrl || FALLBACK_DISH_IMAGE;
+
+      const cardBg = isDarkPanel
+        ? `bg-charcoal/85 border ${isSelected ? 'border-amber ring-1 ring-amber' : 'border-white/10'}`
+        : `bg-chalk/70 border ${isSelected ? 'border-terracotta ring-1 ring-terracotta' : 'border-slateboard/10'}`;
+
+      return `
+        <article class="rounded-2xl p-4 sm:p-5 ${cardBg} flex items-center gap-4 transition-all">
+          <!-- Visuel circulaire à double anneau signature -->
+          <div class="shrink-0">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 ${isDarkPanel ? 'dish-ring-dark' : 'dish-ring-light'} overflow-hidden bg-charcoal">
+              <img
+                src="${escapeHtml(imgSrc)}"
+                alt="${escapeHtml(item.name)}"
+                onerror="this.onerror=null;this.src='${FALLBACK_DISH_IMAGE}';"
+                class="w-full h-full object-cover rounded-full"
+              />
+            </div>
+          </div>
+
+          <!-- Texte + Filet séparateur + Prix + Bouton commande -->
+          <div class="flex-1 min-w-0 flex flex-col justify-between space-y-2">
+            <div>
+              <h4 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wide ${isDarkPanel ? 'text-white' : 'text-slateboard'} leading-snug">
+                ${escapeHtml(item.name)}
+              </h4>
+              ${item.description ? `
+                <p class="text-xs ${isDarkPanel ? 'text-neutral-300' : 'text-neutral-600'} leading-relaxed line-clamp-2 mt-1">
+                  ${escapeHtml(item.description)}
+                </p>
+              ` : ''}
+            </div>
+
+            <!-- Filet horizontal inspiré de la maquette -->
+            <div class="border-t ${isDarkPanel ? 'border-white/20' : 'border-slateboard/20'} pt-2 flex items-center justify-between gap-2">
+              <span class="font-display text-base sm:text-lg font-bold ${isDarkPanel ? 'text-amber' : 'text-terracotta-dark'}">
+                ${formatPrice(item.price)}
+              </span>
+
+              ${renderQuantityControls(item, qty, isDarkPanel)}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCompactEditorialRow(item, isDarkPanel) {
+      const qty = clientOrder[item.id] || 0;
+      const isSelected = qty > 0;
+
+      return `
+        <div class="p-3.5 rounded-xl transition ${
+          isSelected
+            ? (isDarkPanel ? 'bg-charcoal border border-amber/60' : 'bg-terracotta-soft/60 border border-terracotta/50')
+            : (isDarkPanel ? 'hover:bg-white/5' : 'hover:bg-chalk')
+        }">
+          <!-- Ligne Titre + Prix aligné à droite -->
+          <div class="flex items-baseline justify-between gap-3 border-b ${isDarkPanel ? 'border-white/15' : 'border-slateboard/15'} pb-1.5">
+            <h4 class="font-display text-base sm:text-lg font-bold uppercase tracking-wide ${isDarkPanel ? 'text-white' : 'text-slateboard'}">
+              ${escapeHtml(item.name)}
+            </h4>
+            <span class="font-display text-base font-bold shrink-0 ${isDarkPanel ? 'text-amber' : 'text-terracotta-dark'}">
+              ${formatPrice(item.price)}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 mt-2">
+            <p class="text-xs ${isDarkPanel ? 'text-neutral-300' : 'text-neutral-600'} leading-relaxed">
+              ${item.description ? escapeHtml(item.description) : 'Préparation maison à la commande.'}
+            </p>
+            <div class="shrink-0">
+              ${renderQuantityControls(item, qty, isDarkPanel)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Encadré spécial Boissons / Suppléments inspiré de la boîte bordée de la planche 2 & 3
+    function renderBoxedCategoryContent(category, categoryItems, isDarkPanel) {
+      const borderClass = isDarkPanel ? 'border-amber/50 bg-charcoal/70' : 'border-slateboard/30 bg-chalk/60';
+      const subcats = appData.subcategories.filter(s => s.categoryId === category.id);
+
+      let innerHtml = '';
+      if (subcats.length > 0) {
+        innerHtml += `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">`;
+        subcats.forEach(sub => {
+          const subItems = categoryItems.filter(i => i.subcategoryId === sub.id);
+          if (subItems.length === 0) return;
+          innerHtml += `
+            <div class="space-y-2.5">
+              <h3 class="font-script text-2xl ${isDarkPanel ? 'text-amber' : 'text-terracotta'} border-b ${isDarkPanel ? 'border-white/15' : 'border-slateboard/15'} pb-1">
+                ${escapeHtml(sub.name)}
+              </h3>
+              <div class="space-y-2">
+                ${subItems.map(item => renderBoxedLineItem(item, isDarkPanel)).join('')}
+              </div>
+            </div>
+          `;
+        });
+        const ungrouped = categoryItems.filter(i => !i.subcategoryId || !subcats.some(s => s.id === i.subcategoryId));
+        if (ungrouped.length > 0) {
+          innerHtml += `
+            <div class="space-y-2">
+              ${ungrouped.map(item => renderBoxedLineItem(item, isDarkPanel)).join('')}
+            </div>
+          `;
+        }
+        innerHtml += `</div>`;
+      } else {
+        innerHtml += `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
+            ${categoryItems.map(item => renderBoxedLineItem(item, isDarkPanel)).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="border-2 ${borderClass} rounded-2xl p-5 sm:p-6">
+          ${innerHtml}
+        </div>
+      `;
+    }
+
+    function renderBoxedLineItem(item, isDarkPanel) {
+      const qty = clientOrder[item.id] || 0;
+      return `
+        <div class="flex items-center justify-between gap-3 py-1.5 border-b border-dashed ${isDarkPanel ? 'border-white/15' : 'border-slateboard/15'} last:border-b-0">
+          <div class="min-w-0">
+            <span class="font-display text-sm sm:text-base uppercase tracking-wide ${isDarkPanel ? 'text-white' : 'text-slateboard'} block truncate">
+              ${escapeHtml(item.name)}
+            </span>
+            ${item.description ? `<span class="text-[11px] ${isDarkPanel ? 'text-neutral-400' : 'text-neutral-500'} block truncate">${escapeHtml(item.description)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="font-display text-sm font-bold ${isDarkPanel ? 'text-amber' : 'text-terracotta-dark'}">
+              ${formatPrice(item.price)}
+            </span>
+            ${renderQuantityControls(item, qty, isDarkPanel)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuantityControls(item, qty, isDarkPanel) {
+      if (!item.available) {
+        return `<span class="text-[11px] italic ${isDarkPanel ? 'text-neutral-400' : 'text-neutral-500'}">Épuisé</span>`;
+      }
+
+      if (qty === 0) {
+        return `
+          <button
+            onclick="updateItemQuantity('${item.id}', 1)"
+            class="px-3.5 py-1.5 rounded-full bg-terracotta text-white font-display uppercase tracking-wider text-xs hover:bg-terracotta-dark transition cursor-pointer shadow-xs">
+            + Ajouter
+          </button>
+        `;
+      }
+
+      return `
+        <div class="inline-flex items-center gap-1.5 bg-slateboard text-white rounded-full p-1 border border-amber">
+          <button
+            onclick="updateItemQuantity('${item.id}', -1)"
+            aria-label="Retirer"
+            class="w-6 h-6 rounded-full bg-charcoal text-amber hover:bg-terracotta hover:text-white font-bold text-xs flex items-center justify-center transition cursor-pointer">
+            −
+          </button>
+          <span class="min-w-[20px] text-center text-xs font-bold text-white">${qty}</span>
+          <button
+            onclick="updateItemQuantity('${item.id}', 1)"
+            aria-label="Ajouter"
+            class="w-6 h-6 rounded-full bg-terracotta text-white hover:bg-terracotta-light font-bold text-xs flex items-center justify-center transition cursor-pointer">
+            +
+          </button>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------------------
+    // 3. GESTION DE LA LISTE DE COMMANDE MULTI-CATÉGORIES
+    // ---------------------------------------------------------------------
+    function updateItemQuantity(itemId, delta) {
+      const current = clientOrder[itemId] || 0;
+      const next = current + delta;
+
+      if (next <= 0) {
+        delete clientOrder[itemId];
+      } else {
+        clientOrder[itemId] = next;
+      }
+
+      saveClientOrder();
+      renderMenuSections();
+      updateOrderUI();
+
+      if (delta > 0 && current === 0) {
+        const item = appData.items.find(i => i.id === itemId);
+        if (item) showToast(`Ajouté : ${item.name}`);
+      }
+    }
+
+    function updateOrderUI() {
+      let totalCount = 0;
+      let totalPrice = 0;
+
+      Object.entries(clientOrder).forEach(([itemId, qty]) => {
+        const item = appData.items.find(i => i.id === itemId);
+        if (item && qty > 0) {
+          totalCount += qty;
+          totalPrice += item.price * qty;
+        }
+      });
+
+      const bar = document.getElementById('floating-order-bar');
+      const isClientView = !document.getElementById('client-view').classList.contains('hidden');
+
+      if (totalCount > 0 && isClientView) {
+        bar.classList.remove('translate-y-28', 'opacity-0', 'pointer-events-none');
+      } else {
+        bar.classList.add('translate-y-28', 'opacity-0', 'pointer-events-none');
+      }
+
+      document.getElementById('order-badge-count').textContent = totalCount;
+      document.getElementById('order-bar-total').textContent = formatPrice(totalPrice);
+      document.getElementById('order-drawer-total').textContent = formatPrice(totalPrice);
+
+      renderOrderDrawerItems();
+    }
+
+    function renderOrderDrawerItems() {
+      const container = document.getElementById('order-drawer-items');
+      const entries = Object.entries(clientOrder).filter(([id, qty]) => qty > 0 && appData.items.some(i => i.id === id));
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
+            <p class="font-display text-2xl uppercase text-neutral-400">Votre sélection est vide</p>
+            <p class="text-xs text-neutral-500 max-w-xs">Parcourez les catégories du menu et cliquez sur "+ Ajouter" pour composer votre repas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = entries.map(([itemId, qty]) => {
+        const item = appData.items.find(i => i.id === itemId);
+        const cat = appData.categories.find(c => c.id === item.categoryId);
+        return `
+          <div class="p-4 rounded-2xl bg-white border border-slateboard/15 flex items-center justify-between gap-3 shadow-2xs">
+            <div class="min-w-0">
+              <span class="text-[10px] font-display uppercase tracking-widest text-terracotta font-semibold">${cat ? escapeHtml(cat.name) : ''}</span>
+              <h5 class="font-display text-lg uppercase tracking-wide text-slateboard truncate">${escapeHtml(item.name)}</h5>
+              <p class="text-xs text-neutral-600 mt-0.5">${formatPrice(item.price)} × ${qty} = <strong class="text-slateboard">${formatPrice(item.price * qty)}</strong></p>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-chalk border border-slateboard/20 rounded-full p-1 shrink-0">
+              <button onclick="updateItemQuantity('${item.id}', -1)" class="w-7 h-7 rounded-full hover:bg-white text-slateboard font-bold text-sm cursor-pointer">−</button>
+              <span class="min-w-[20px] text-center text-xs font-bold">${qty}</span>
+              <button onclick="updateItemQuantity('${item.id}', 1)" class="w-7 h-7 rounded-full bg-terracotta text-white font-bold text-sm cursor-pointer">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openOrderDrawer() {
+      document.getElementById('order-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('order-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeOrderDrawer() {
+      document.getElementById('order-drawer-backdrop').classList.add('hidden');
+      document.getElementById('order-drawer').classList.add('translate-x-full');
+    }
+
+    function clearOrder() {
+      clientOrder = {};
+      saveClientOrder();
+      renderMenuSections();
+      updateOrderUI();
+      closeOrderDrawer();
+      showToast('Sélection réinitialisée');
+    }
+
+    function confirmOrderForServer() {
+      const entries = Object.entries(clientOrder).filter(([id, qty]) => qty > 0);
+      if (entries.length === 0) return;
+
+      const tableNum = document.getElementById('order-table-number').value.trim();
+      const note = document.getElementById('order-note').value.trim();
+      let total = 0;
+
+      let summaryLines = entries.map(([id, qty]) => {
+        const item = appData.items.find(i => i.id === id);
+        if (!item) return '';
+        total += item.price * qty;
+        return `<li class="flex justify-between py-1.5 border-b border-neutral-100"><span><strong>${qty}×</strong> ${escapeHtml(item.name)}</span><span class="font-bold">${formatPrice(item.price * qty)}</span></li>`;
+      }).join('');
+
+      closeOrderDrawer();
+
+      openCustomModal(
+        'Votre Commande Prête',
+        `
+          <div class="space-y-3">
+            <p class="text-xs text-neutral-500">Présentez cet écran à votre serveur :</p>
+            ${tableNum ? `<p class="text-xs font-bold uppercase tracking-wider text-white bg-terracotta px-3 py-1 rounded-lg inline-block">Table : ${escapeHtml(tableNum)}</p>` : ''}
+            <ul class="text-xs space-y-1 max-h-52 overflow-y-auto">${summaryLines}</ul>
+            ${note ? `<p class="text-xs italic text-neutral-600 bg-chalk p-2.5 rounded-lg">Note : "${escapeHtml(note)}"</p>` : ''}
+            <div class="pt-2 flex justify-between items-center font-display text-xl uppercase font-bold text-slateboard">
+              <span>Total</span>
+              <span class="text-terracotta">${formatPrice(total)}</span>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. BASCULE MODE CLIENT / ESPACE GÉRANT
+    // ---------------------------------------------------------------------
+    function requestAdminAccess() {
+      if (isAdminUnlocked) {
+        switchMode('admin');
+        return;
+      }
+
+      openCustomModal(
+        'Accès Espace Gérant',
+        `
+          <div class="space-y-3">
+            <p class="text-xs text-neutral-600">Entrez le code PIN gérant (code démo : <strong>1234</strong>).</p>
+            <input id="admin-pin-input" type="password" maxlength="6" value="1234" class="w-full px-4 py-2.5 text-center tracking-[0.4em] font-bold border border-neutral-300 rounded-xl focus:outline-none focus:border-terracotta" />
+            <p id="admin-pin-error" class="text-xs text-red-600 hidden">Code PIN incorrect.</p>
+          </div>
+        `,
+        `
+          <button onclick="closeCustomModal()" class="px-4 py-2 rounded-xl border border-neutral-300 text-xs text-neutral-700 cursor-pointer">Annuler</button>
+          <button onclick="verifyAdminPin()" class="px-5 py-2 rounded-xl bg-terracotta text-white font-display uppercase tracking-wider text-xs cursor-pointer">Valider</button>
+        `
+      );
+    }
+
+    function verifyAdminPin() {
+      const val = document.getElementById('admin-pin-input').value.trim();
+      if (val === '1234') {
+        isAdminUnlocked = true;
+        closeCustomModal();
+        switchMode('admin');
+      } else {
+        document.getElementById('admin-pin-error').classList.remove('hidden');
+      }
+    }
+
+    function switchMode(mode) {
+      const clientView = document.getElementById('client-view');
+      const adminView = document.getElementById('admin-view');
+      const heroBanner = document.getElementById('hero-menu-banner');
+      const btnClient = document.getElementById('btn-mode-client');
+      const btnAdmin = document.getElementById('btn-mode-admin');
+
+      if (mode === 'client') {
+        clientView.classList.remove('hidden');
+        heroBanner.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        btnClient.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-terracotta text-white shadow-xs';
+        btnAdmin.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer text-neutral-300 hover:text-white';
+        applyRestaurantIdentity();
+        renderClientView();
+        updateOrderUI();
+      } else {
+        clientView.classList.add('hidden');
+        heroBanner.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        btnAdmin.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-terracotta text-white shadow-xs';
+        btnClient.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer text-neutral-300 hover:text-white';
+        updateOrderUI();
+        renderAdminAll();
+      }
+    }
+
+    function switchAdminTab(tabName) {
+      ['items', 'categories', 'qrcode'].forEach(t => {
+        const panel = document.getElementById(`admin-panel-${t}`);
+        const btn = document.getElementById(`tab-admin-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          panel.classList.add('grid');
+          btn.className = 'admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-slateboard text-amber cursor-pointer';
+        } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('grid');
+          btn.className = 'admin-tab px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-white text-slateboard border border-slateboard/20 cursor-pointer';
+        }
+      });
+
+      if (tabName === 'qrcode') {
+        generateQRCode();
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. LOGIQUE DE GESTION GÉRANT (CRUD CATÉGORIES, PLATS, QR CODE)
+    // ---------------------------------------------------------------------
+    function renderAdminAll() {
+      populateAdminCategorySelects();
+      renderAdminItemsList();
+      renderAdminCategoriesList();
+      renderAdminSubcategoriesList();
+
+      document.getElementById('setting-restaurant-name').value = appData.settings.restaurantName;
+      document.getElementById('setting-welcome-msg').value = appData.settings.welcomeMessage;
+      document.getElementById('setting-hours').value = appData.settings.hours || '';
+      document.getElementById('setting-phone').value = appData.settings.phone || '';
+      document.getElementById('setting-qr-url').value = appData.settings.qrUrl;
+    }
+
+    function populateAdminCategorySelects() {
+      const itemCatSelect = document.getElementById('item-category');
+      const subParentSelect = document.getElementById('subcat-parent-select');
+
+      const options = appData.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      itemCatSelect.innerHTML = options;
+      subParentSelect.innerHTML = options;
+
+      if (appData.categories.length > 0) {
+        populateSubcategorySelect(itemCatSelect.value);
+      }
+    }
+
+    function populateSubcategorySelect(categoryId, selectedSubId = '') {
+      const subSelect = document.getElementById('item-subcategory');
+      const subcats = appData.subcategories.filter(s => s.categoryId === categoryId);
+      subSelect.innerHTML = `<option value="">Aucune sous-catégorie</option>` +
+        subcats.map(s => `<option value="${s.id}" ${s.id === selectedSubId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+    }
+
+    function addCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-category-name');
+      const boxed = document.getElementById('new-category-boxed').checked;
+      const name = input.value.trim();
+      if (!name) return;
+
+      appData.categories.push({
+        id: 'cat-' + Date.now(),
+        name,
+        boxed
+      });
+      input.value = '';
+      document.getElementById('new-category-boxed').checked = false;
+      saveAppData();
+      renderAdminAll();
+      showToast('Catégorie ajoutée');
+    }
+
+    function toggleCategoryBoxed(catId) {
+      const cat = appData.categories.find(c => c.id === catId);
+      if (!cat) return;
+      cat.boxed = !cat.boxed;
+      saveAppData();
+      renderAdminCategoriesList();
+      showToast('Style de catégorie mis à jour');
+    }
+
+    function deleteCategory(catId) {
+      appData.categories = appData.categories.filter(c => c.id !== catId);
+      appData.subcategories = appData.subcategories.filter(s => s.categoryId !== catId);
+      appData.items = appData.items.filter(i => i.categoryId !== catId);
+      saveAppData();
+      renderAdminAll();
+      showToast('Catégorie supprimée');
+    }
+
+    function addSubcategory(e) {
+      e.preventDefault();
+      const categoryId = document.getElementById('subcat-parent-select').value;
+      const input = document.getElementById('new-subcategory-name');
+      const name = input.value.trim();
+      if (!categoryId || !name) return;
+
+      appData.subcategories.push({
+        id: 'sub-' + Date.now(),
+        categoryId,
+        name
+      });
+      input.value = '';
+      saveAppData();
+      renderAdminAll();
+      showToast('Sous-catégorie ajoutée');
+    }
+
+    function deleteSubcategory(subId) {
+      appData.subcategories = appData.subcategories.filter(s => s.id !== subId);
+      appData.items.forEach(item => {
+        if (item.subcategoryId === subId) item.subcategoryId = '';
+      });
+      saveAppData();
+      renderAdminAll();
+      showToast('Sous-catégorie supprimée');
+    }
+
+    function renderAdminCategoriesList() {
+      const container = document.getElementById('admin-categories-list');
+      container.innerHTML = appData.categories.map(cat => `
+        <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-chalk border border-slateboard/15 gap-2">
+          <div>
+            <span class="font-display text-base uppercase tracking-wide text-slateboard block">${escapeHtml(cat.name)}</span>
+            <button onclick="toggleCategoryBoxed('${cat.id}')" class="text-[11px] text-terracotta-dark underline cursor-pointer">
+              Format : ${cat.boxed ? 'Encadré compact' : 'Standard avec visuels'} (changer)
+            </button>
+          </div>
+          <button onclick="deleteCategory('${cat.id}')" class="text-xs text-red-600 font-semibold hover:underline cursor-pointer">Supprimer</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminSubcategoriesList() {
+      const container = document.getElementById('admin-subcategories-list');
+      if (appData.subcategories.length === 0) {
+        container.innerHTML = `<p class="text-xs text-neutral-400 italic">Aucune sous-catégorie créée.</p>`;
+        return;
+      }
+      container.innerHTML = appData.subcategories.map(sub => {
+        const parent = appData.categories.find(c => c.id === sub.categoryId);
+        return `
+          <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-chalk border border-slateboard/15">
+            <div>
+              <p class="text-sm font-bold text-slateboard">${escapeHtml(sub.name)}</p>
+              <p class="text-[11px] text-terracotta">Dans : ${parent ? escapeHtml(parent.name) : '—'}</p>
+            </div>
+            <button onclick="deleteSubcategory('${sub.id}')" class="text-xs text-red-600 font-semibold hover:underline cursor-pointer">Supprimer</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveMenuItem(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-item-id').value;
+      const name = document.getElementById('item-name').value.trim();
+      const categoryId = document.getElementById('item-category').value;
+      const subcategoryId = document.getElementById('item-subcategory').value;
+      const price = parseInt(document.getElementById('item-price').value, 10) || 0;
+      const displayStyle = document.getElementById('item-display-style').value;
+      const imageUrl = document.getElementById('item-image').value.trim();
+      const description = document.getElementById('item-desc').value.trim();
+      const available = document.getElementById('item-available').checked;
+
+      if (!name || !categoryId) return;
+
+      if (editId) {
+        const idx = appData.items.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          appData.items[idx] = { id: editId, name, categoryId, subcategoryId, price, displayStyle, imageUrl, description, available };
+        }
+        showToast('Article mis à jour');
+      } else {
+        appData.items.unshift({
+          id: 'item-' + Date.now(),
+          name,
+          categoryId,
+          subcategoryId,
+          price,
+          displayStyle,
+          imageUrl,
+          description,
+          available
+        });
+        showToast('Nouvel article ajouté');
+      }
+
+      saveAppData();
+      resetItemForm();
+      renderAdminItemsList();
+    }
+
+    function editMenuItem(itemId) {
+      const item = appData.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById('item-form-title').textContent = 'Modifier l’article';
+      document.getElementById('edit-item-id').value = item.id;
+      document.getElementById('item-name').value = item.name;
+      document.getElementById('item-category').value = item.categoryId;
+      populateSubcategorySelect(item.categoryId, item.subcategoryId || '');
+      document.getElementById('item-price').value = item.price;
+      document.getElementById('item-display-style').value = item.displayStyle || 'featured';
+      document.getElementById('item-image').value = item.imageUrl || '';
+      document.getElementById('item-desc').value = item.description || '';
+      document.getElementById('item-available').checked = item.available;
+      document.getElementById('btn-cancel-edit-item').classList.remove('hidden');
+    }
+
+    function resetItemForm() {
+      document.getElementById('item-form-title').textContent = 'Ajouter un article';
+      document.getElementById('edit-item-id').value = '';
+      document.getElementById('item-form').reset();
+      document.getElementById('item-available').checked = true;
+      document.getElementById('btn-cancel-edit-item').classList.add('hidden');
+      if (appData.categories.length > 0) {
+        populateSubcategorySelect(document.getElementById('item-category').value);
+      }
+    }
+
+    function deleteMenuItem(itemId) {
+      appData.items = appData.items.filter(i => i.id !== itemId);
+      delete clientOrder[itemId];
+      saveAppData();
+      saveClientOrder();
+      renderAdminItemsList();
+      showToast('Article supprimé');
+    }
+
+    function renderAdminItemsList() {
+      const list = document.getElementById('admin-items-list');
+      document.getElementById('admin-items-count').textContent = `${appData.items.length} articles`;
+
+      list.innerHTML = appData.items.map(item => {
+        const cat = appData.categories.find(c => c.id === item.categoryId);
+        const sub = appData.subcategories.find(s => s.id === item.subcategoryId);
+
+        return `
+          <div class="p-4 rounded-xl bg-chalk border border-slateboard/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-display uppercase tracking-wider px-2 py-0.5 rounded bg-slateboard text-amber">
+                  ${cat ? escapeHtml(cat.name) : 'Sans catégorie'}
+                </span>
+                ${sub ? `<span class="text-[11px] text-neutral-600">• ${escapeHtml(sub.name)}</span>` : ''}
+                <span class="text-[10px] px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600">
+                  ${item.displayStyle === 'compact' ? 'Liste compacte' : 'Cercle photo'}
+                </span>
+                ${!item.available ? `<span class="text-[10px] px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold">Épuisé</span>` : ''}
+              </div>
+              <h4 class="font-display text-lg uppercase tracking-wide text-slateboard">${escapeHtml(item.name)}</h4>
+              <p class="text-xs font-bold text-terracotta-dark">${formatPrice(item.price)}</p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="editMenuItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-semibold hover:border-terracotta cursor-pointer">
+                Modifier
+              </button>
+              <button onclick="deleteMenuItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. GÉNÉRATEUR DE QR CODE & PARAMÈTRES
+    // ---------------------------------------------------------------------
+    function saveRestaurantSettings() {
+      const name = document.getElementById('setting-restaurant-name').value.trim();
+      const welcome = document.getElementById('setting-welcome-msg').value.trim();
+      const hours = document.getElementById('setting-hours').value.trim();
+      const phone = document.getElementById('setting-phone').value.trim();
+      const qrUrl = document.getElementById('setting-qr-url').value.trim();
+
+      if (name) appData.settings.restaurantName = name;
+      if (welcome) appData.settings.welcomeMessage = welcome;
+      if (hours) appData.settings.hours = hours;
+      if (phone) appData.settings.phone = phone;
+      if (qrUrl) appData.settings.qrUrl = qrUrl;
+
+      saveAppData();
+      applyRestaurantIdentity();
+      generateQRCode();
+      showToast('Paramètres enregistrés');
+    }
+
+    function generateQRCode() {
+      const container = document.getElementById('qrcode-container');
+      container.innerHTML = '';
+      const url = document.getElementById('setting-qr-url').value.trim() || appData.settings.qrUrl || window.location.href;
+
+      new QRCode(container, {
+        text: url,
+        width: 190,
+        height: 190,
+        colorDark: '#1E1F21',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    function downloadQRCode() {
+      const canvas = document.querySelector('#qrcode-container canvas');
+      const img = document.querySelector('#qrcode-container img');
+      let dataUrl = '';
+
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img) {
+        dataUrl = img.src;
+      }
+
+      if (!dataUrl) return;
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'qr-code-menu-saphari.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('QR Code téléchargé');
+    }
+
+    function resetDemoData() {
+      appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveAppData();
+      applyRestaurantIdentity();
+      renderAdminAll();
+      renderClientView();
+      showToast('Données de démonstration restaurées');
+    }
+
+    // ---------------------------------------------------------------------
+    // UTILITAIRES MODALE & SÉCURITÉ HTML
+    // ---------------------------------------------------------------------
+    function openCustomModal(title, bodyHtml, actionsHtml = null) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-actions').innerHTML = actionsHtml || `
+        <button onclick="closeCustomModal()" class="px-5 py-2.5 rounded-xl bg-slateboard text-amber font-display uppercase tracking-wider text-xs cursor-pointer">
+          Fermer
+        </button>
+      `;
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
